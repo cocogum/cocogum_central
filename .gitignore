@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+
+# Virtualenv
+.env*/
+venv/
+.env.local
+
+# Django static/media
+staticfiles/
+media/
+
+# SQLite (si se usa en local)
+db.sqlite3
+
+# Entornos y secretos reales (mantener ejemplos versionados)
+.env
+.env.production
+.env.admin0
+.env.*.local
+
+# Traefik cert storage
+acme.json
+letsencrypt/

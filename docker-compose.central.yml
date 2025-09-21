@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  app_central:
+    build: .
+    container_name: cocogum_central
+    env_file:
+      - .env.production
+    depends_on:
+      - db_central
+      - redis
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.central.rule=Host(${PRIMARY_DOMAIN}) || Host(www.${PRIMARY_DOMAIN})"
+      - "traefik.http.routers.central.entrypoints=websecure"
+      - "traefik.http.routers.central.tls=true"
+      - "traefik.http.services.central.loadbalancer.server.port=8000"
+    volumes:
+      - media_data:/app/media
+      - static_data:/app/staticfiles
+    command: /app/entrypoint.sh
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - internal
+      - proxy
+
+  db_central:
+    image: postgres:15-alpine
+    container_name: db_central
+    env_file:
+      - .env.production
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data_central:/var/lib/postgresql/data/
+    networks:
+      - internal
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks:
+      - internal
+
+volumes:
+  postgres_data_central:
+  media_data:
+  static_data:
+
+networks:
+  internal:
+  proxy:
+    external: true

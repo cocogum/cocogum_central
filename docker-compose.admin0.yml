@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  traefik:
+    image: traefik:v3.1
+    container_name: traefik_admin0
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge=true
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+      - --certificatesresolvers.letsencrypt.acme.email=${LETSENCRYPT_EMAIL}
+      - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - traefik_letsencrypt:/letsencrypt
+    networks:
+      - proxy
+
+  registro:
+    build: ./services/registro
+    container_name: registro
+    env_file:
+      - .env.admin0
+    depends_on:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.registro.rule=Host(`registro.${PRIMARY_DOMAIN}`)"
+      - "traefik.http.routers.registro.entrypoints=websecure"
+      - "traefik.http.routers.registro.tls=true"
+      - "traefik.http.routers.registro.tls.certresolver=letsencrypt"
+      - "traefik.http.services.registro.loadbalancer.server.port=8080"
+    networks:
+      - proxy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/docs"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  vavir:
+    image: python:3.13-slim
+    container_name: vavir_placeholder
+    command: ["python", "-c", "import http.server, socketserver; socketserver.TCPServer(('',8001), http.server.SimpleHTTPRequestHandler).serve_forever()"]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.vavir.rule=Host(`vavir.${PRIMARY_DOMAIN}`)"
+      - "traefik.http.routers.vavir.entrypoints=websecure"
+      - "traefik.http.routers.vavir.tls=true"
+      - "traefik.http.routers.vavir.tls.certresolver=letsencrypt"
+      - "traefik.http.services.vavir.loadbalancer.server.port=8001"
+    networks:
+      - proxy
+
+volumes:
+  traefik_letsencrypt:
+
+networks:
+  proxy:
+    external: true

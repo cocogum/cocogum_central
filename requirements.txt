@@ -1,0 +1,11 @@
+djangorestframework
+gunicorn
+Django==5.2.5
+djangorestframework
+gunicorn
+psycopg2-binary
+Pillow>=10.0.0
+requests>=2.32.0
+python-dotenv>=1.0.1
+django-redis>=5.4.0
+whitenoise>=6.6.0

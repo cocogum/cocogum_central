@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ project_name }} - Landing</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --accent:#38bdf8; --accent-alt:#a78bfa; --text:#f1f5f9; --muted:#94a3b8; }
+    body { margin:0; font-family: system-ui, Arial, sans-serif; background:var(--bg); color:var(--text); line-height:1.45; }
+    header { padding:2.5rem 1.25rem 1rem; text-align:center; }
+    h1 { margin:0 0 .75rem; font-size:2.1rem; background:linear-gradient(90deg,var(--accent),var(--accent-alt)); -webkit-background-clip:text; color:transparent; }
+    p.lead { max-width:760px; margin:.5rem auto 1.5rem; font-size:1.05rem; color:var(--muted); }
+    main { max-width:1040px; margin:0 auto; padding:0 1.25rem 3rem; }
+    section { margin-top:2.5rem; }
+    h2 { font-size:1.3rem; margin:0 0 .75rem; letter-spacing:.5px; }
+    ul.clean { list-style:none; margin:0; padding:0; display:grid; gap:.75rem; }
+    ul.clean li { background:var(--panel); padding:.9rem 1rem; border-radius:10px; border:1px solid #334155; position:relative; overflow:hidden; }
+    ul.clean li:before { content:""; position:absolute; inset:0; background:linear-gradient(120deg,transparent 0%,rgba(255,255,255,0.04) 40%,transparent 70%); pointer-events:none; }
+    .tag { display:inline-block; background:#334155; color:var(--muted); font-size:.66rem; letter-spacing:1px; padding:.25rem .5rem; border-radius:20px; text-transform:uppercase; margin-bottom:.4rem; }
+    a.btn { display:inline-block; background:var(--accent); color:#082f49; text-decoration:none; font-weight:600; padding:.75rem 1.1rem; border-radius:8px; box-shadow:0 4px 12px -2px rgba(56,189,248,.35); transition:.25s; }
+    a.btn:hover { background:var(--accent-alt); color:#1e1e2e; }
+    .grid-portal { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+    footer { text-align:center; padding:2rem 1rem; color:var(--muted); font-size:.75rem; }
+    .inline-links a { color:var(--accent); text-decoration:none; }
+    .inline-links a:hover { text-decoration:underline; }
+    code { background:#0f2539; padding:.15rem .4rem; border-radius:4px; font-size:.75rem; }
+    .meta { font-size:.7rem; opacity:.75; margin-top:2rem; }
+    img.responsive { max-width:100%; height:auto; }
+
+    /* Breakpoints */
+    @media (max-width: 900px) {
+      h1 { font-size:1.9rem; }
+      p.lead { font-size:.98rem; }
+      section { margin-top:2rem; }
+    }
+    @media (max-width: 640px) {
+      header { padding:1.75rem 1rem .5rem; }
+      h1 { font-size:1.65rem; }
+      p.lead { margin:.5rem auto 1.1rem; }
+      .grid-portal { grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); }
+      ul.clean li { padding:.75rem .85rem; }
+    }
+    @media (max-width: 480px) {
+      h1 { font-size:1.45rem; }
+      h2 { font-size:1.15rem; }
+      a.btn { padding:.6rem .9rem; font-size:.85rem; }
+      header { padding:1.4rem .85rem .4rem; }
+      .meta { font-size:.62rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      a.btn { transition:none; }
+    }
+  </style>
+  {% load static %}
+  </head>
+<body>
+  <header>
+    <div style="max-width:1200px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:1rem;">
+      <picture>
+        <source srcset="{% static 'images/logos/logococogum.webp' %}" type="image/webp">
+  <img src="{% static 'images/logos/logococogum.webp' %}" alt="Logo COCOGUM" width="180" height="90" style="height:90px;width:auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45));" loading="lazy" decoding="async" />
+      </picture>
+      <h1>{{ project_name }}</h1>
+      <p class="lead">Autoridad central de catálogos geográficos, identidad y orquestación de portales país de la iniciativa COCOGUM.</p>
+  <!-- Botón de catálogo geográfico removido tras extracción de módulo geo -->
+    </div>
+  </header>
+  <section style="background:linear-gradient(135deg,#1e293b 0%,#0f172a 70%);padding:1.5rem 1rem 2.25rem;">
+    <div style="max-width:1100px;margin:0 auto;display:grid;gap:1.75rem;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:center;">
+      <div>
+        <h2 style="margin-top:0;font-size:1.35rem;letter-spacing:.5px;">Compromiso con el desarrollo cooperativo</h2>
+        <p style="color:var(--muted);margin:.75rem 0 1.25rem;font-size:.95rem;line-height:1.55;">Construimos una infraestructura compartida que articula redes productivas, comunitarias y técnicas, asegurando trazabilidad, identidad y aprovechamiento transparente de datos territoriales.</p>
+        <ul style="margin:0;padding-left:1.05rem;font-size:.85rem;line-height:1.5;color:var(--muted);list-style:disc;">
+          <li>Identidad única y verificable</li>
+          <li>Normalización geográfica versionada</li>
+          <li>Optimización y gobernanza distribuida</li>
+          <li>Escalabilidad multi-país</li>
+        </ul>
+      </div>
+      <figure style="margin:0;position:relative;">
+        <picture>
+          <source srcset="{% static 'images/fotos/familiacocogum.webp' %}" type="image/webp">
+          <img src="{% static 'images/fotos/familiacocogum.webp' %}" alt="Familia representando el objeto social cooperativo" width="800" height="500" style="width:100%;border-radius:16px;box-shadow:0 10px 28px -6px rgba(0,0,0,.55);object-fit:cover;max-height:420px;" loading="lazy" decoding="async" />
+        </picture>
+        <figcaption style="font-size:.6rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-top:.5rem;text-align:center;">Imagen ilustrativa del propósito social</figcaption>
+      </figure>
+    </div>
+  </section>
+  <main>
+    <section>
+      <h2>Objetivos Clave</h2>
+      <ul class="clean">
+        {% for o in objectives %}
+          <li><span class="tag">Objetivo</span>{{ o }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section>
+      <h2>Portales País (Próximamente)</h2>
+      <div class="grid-portal">
+        {% for p in future_portals %}
+          <div style="background:var(--panel); padding:1rem 1rem 1.25rem; border:1px solid #334155; border-radius:12px;">
+            <div class="tag">{{ p.status }}</div>
+            <h3 style="margin:.25rem 0 .6rem; font-size:1.05rem;">{{ p.name }}</h3>
+            {% if p.url != '#' %}
+              <a class="btn" style="padding:.55rem .9rem; font-size:.8rem;" href="{{ p.url }}">Ir</a>
+            {% else %}
+              <p style="color:var(--muted); font-size:.8rem; margin:0;">Aún no disponible</p>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section>
+      <h2>Ejes Evolutivos Próximos</h2>
+      <ul class="clean">
+        <li><span class="tag">Roadmap</span>Portal Colombia (lectura pública, cache local, browsing jerárquico)</li>
+        <li><span class="tag">Registro</span>Microservicio de inscripción y elevación de estado participante</li>
+        <li><span class="tag">Identidad</span>Generación y certificación de COCOGUM ID</li>
+        <li><span class="tag">Medios</span>Optimización incremental y reorganización definitiva de imágenes</li>
+        <li><span class="tag">Multi-País</span>Activación progresiva de dominios y despliegues balanceados</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Recursos</h2>
+      <ul class="clean">
+        <li><span class="tag">API</span> Catálogo geográfico en <code>/geo/</code> y endpoint de versión <code>/geo/version/</code></li>
+        <li><span class="tag">Salud</span> (futuro) Endpoint /health para monitoreo externo</li>
+        {% if repo_url %}
+        <li><span class="tag">Código</span> <a href="{{ repo_url }}" target="_blank" rel="noopener">Repositorio</a></li>
+        {% endif %}
+      </ul>
+    </section>
+
+    <div class="meta">Render: {{ generated_at }} (hora servidor)</div>
+  </main>
+  <footer>
+    © {{ generated_at|date:'Y' }} COCOGUM Central · Construyendo infraestructura cooperativa.
+  </footer>
+</body>
+</html>

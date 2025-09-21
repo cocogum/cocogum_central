@@ -1,0 +1,1 @@
+"""Registro FastAPI service package."""

@@ -1,0 +1,81 @@
+networks:
+  proxy:
+    external: true
+  internal:
+    driver: bridge
+
+volumes:
+  pg_data:
+  letsencrypt:
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+      - proxy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/admin/login/ >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.cocogum.rule=Host(`${DOMAIN}`)
+      - traefik.http.routers.cocogum.entrypoints=web,websecure
+      - traefik.http.services.cocogum.loadbalancer.server.port=8000
+      - traefik.http.routers.cocogum.tls=true
+      - traefik.http.routers.cocogum.tls.certresolver=le
+      - traefik.http.middlewares.cocogum-redirect.redirectscheme.scheme=https
+      - traefik.http.routers.cocogum-http.rule=Host(`${DOMAIN}`)
+      - traefik.http.routers.cocogum-http.entrypoints=web
+      # Básicas cabeceras de seguridad (opcional)
+      - traefik.http.middlewares.sec-headers.headers.stsSeconds=63072000
+      - traefik.http.middlewares.sec-headers.headers.stsIncludeSubdomains=true
+      - traefik.http.middlewares.sec-headers.headers.forceSTSHeader=true
+      - traefik.http.middlewares.sec-headers.headers.contentTypeNosniff=true
+      - traefik.http.middlewares.sec-headers.headers.browserXssFilter=true
+      # Cadena de middlewares: primero redirección HTTP->HTTPS (router http), después cabeceras en router https
+      - traefik.http.routers.cocogum.middlewares=sec-headers
+      - traefik.http.routers.cocogum-http.middlewares=cocogum-redirect
+
+  traefik:
+    image: traefik:v3.1
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.le.acme.tlschallenge=true
+      - --certificatesresolvers.le.acme.email=${ACME_EMAIL}
+      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
+      - --log.level=INFO
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt:/letsencrypt
+    networks:
+      - proxy
