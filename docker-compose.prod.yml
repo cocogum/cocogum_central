@@ -41,24 +41,28 @@ services:
       retries: 5
       start_period: 30s
     labels:
-      - traefik.enable=true
-      - traefik.http.routers.cocogum.rule=Host(`${DOMAIN}`)
-      - traefik.http.routers.cocogum.entrypoints=web,websecure
-      - traefik.http.services.cocogum.loadbalancer.server.port=8000
-      - traefik.http.routers.cocogum.tls=true
-      - traefik.http.routers.cocogum.tls.certresolver=le
-      - traefik.http.middlewares.cocogum-redirect.redirectscheme.scheme=https
-      - traefik.http.routers.cocogum-http.rule=Host(`${DOMAIN}`)
-      - traefik.http.routers.cocogum-http.entrypoints=web
-      # Básicas cabeceras de seguridad (opcional)
-      - traefik.http.middlewares.sec-headers.headers.stsSeconds=63072000
-      - traefik.http.middlewares.sec-headers.headers.stsIncludeSubdomains=true
-      - traefik.http.middlewares.sec-headers.headers.forceSTSHeader=true
-      - traefik.http.middlewares.sec-headers.headers.contentTypeNosniff=true
-      - traefik.http.middlewares.sec-headers.headers.browserXssFilter=true
-      # Cadena de middlewares: primero redirección HTTP->HTTPS (router http), después cabeceras en router https
-      - traefik.http.routers.cocogum.middlewares=sec-headers
-      - traefik.http.routers.cocogum-http.middlewares=cocogum-redirect
+      traefik.enable: "true"
+      traefik.http.routers.cocogum.rule: "Host(`${DOMAIN}`)"
+      traefik.http.routers.cocogum.entrypoints: "web,websecure"
+      traefik.http.services.cocogum.loadbalancer.server.port: "8000"
+      traefik.http.routers.cocogum.tls: "true"
+      traefik.http.routers.cocogum.tls.certresolver: "le"
+      traefik.http.middlewares.cocogum-redirect.redirectscheme.scheme: "https"
+      traefik.http.routers.cocogum-http.rule: "Host(`${DOMAIN}`)"
+      traefik.http.routers.cocogum-http.entrypoints: "web"
+      # Cabeceras de seguridad
+      traefik.http.middlewares.sec-headers.headers.stsSeconds: "63072000"
+      traefik.http.middlewares.sec-headers.headers.stsIncludeSubdomains: "true"
+      traefik.http.middlewares.sec-headers.headers.forceSTSHeader: "true"
+      traefik.http.middlewares.sec-headers.headers.contentTypeNosniff: "true"
+      traefik.http.middlewares.sec-headers.headers.browserXssFilter: "true"
+      traefik.http.middlewares.sec-headers.headers.referrerPolicy: "strict-origin-when-cross-origin"
+      traefik.http.middlewares.sec-headers.headers.frameDeny: "true"
+      traefik.http.middlewares.sec-headers.headers.permissionsPolicy: "geolocation=(),camera=(),microphone=()"
+      traefik.http.middlewares.sec-headers.headers.customResponseHeaders.Content-Security-Policy: "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; frame-ancestors 'none'"
+      # Cadena middlewares
+      traefik.http.routers.cocogum.middlewares: "sec-headers"
+      traefik.http.routers.cocogum-http.middlewares: "cocogum-redirect"
 
   traefik:
     image: traefik:v3.1
