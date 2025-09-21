@@ -40,9 +40,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
-    'cocogum_geo',  # app geo extraída a paquete reusable (mantiene label 'geo')
     'api',
-    'core',  # modelos base (Participant, EmpresaBase, GlobalIdSequence)
+    'core',
 ]
 
 MIDDLEWARE = [

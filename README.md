@@ -8,6 +8,7 @@ Plataforma central (Django + DRF) para coordinar portales y servicios satélite 
 - Django 5 + DRF
 - Admin personalizado (branding propio)
 - Tokens internos simples para endpoints compartidos
+ - JWT service-to-service (endpoint `/api/internal/ping/`) para reemplazar tokens estáticos
 - Preparado para Traefik (HTTPS / Let's Encrypt)
 - Documentación interna en `ayudas/`
 
@@ -49,10 +50,17 @@ Visita: http://localhost:8000/
 Ejemplos en: `.env.example` y `.env.production.example`.
 
 ## Seguridad
-- Cabeceras básicas configuradas vía Traefik (ver `docker-compose.prod.yml`)
-- Forzado HTTPS configurable (`FORCE_HTTPS=True`)
-- HSTS opcional (`ENABLE_HSTS=True`)
-- Guía de secretos: `ayudas/secrets.md`
+Componentes implementados:
+- Cabeceras endurecidas vía Traefik (`docker-compose.prod.yml`): HSTS, Referrer-Policy, Permissions-Policy, CSP restrictiva, X-Frame-Options (frameDeny), nosniff.
+- Forzado HTTPS (`FORCE_HTTPS=True`) y cookies seguras + SameSite.
+- Validación de `SECRET_KEY` en producción (error si insegura).
+- Análisis estático Bandit y auditoría de dependencias (pip-audit) en CI.
+- Plan de mitigación de alertas: `ayudas/plan_mitigacion_alertas.md`.
+- Monitoreo básico / health scripts: `scripts/health_check.sh` y `ayudas/health_monitoring.md`.
+- Guía de secretos: `ayudas/secrets.md`.
+ - JWT service-to-service: `ayudas/jwt_service.md`.
+
+Próximas mejoras (ver issues / roadmap): endpoint `/health/` JSON, métricas Prometheus, rotación automática de tokens.
 
 ## Flujo de contribución
 1. Crear rama feature: `git checkout -b feature/nombre`
@@ -60,8 +68,8 @@ Ejemplos en: `.env.example` y `.env.production.example`.
 3. Pull Request / Merge.
 
 ## Próximos pasos
-- Añadir políticas adicionales (Referrer-Policy, Permissions-Policy)
-- Checklist despliegue detallado
+- Endpoint `/health/` con estado detallado
+- Métricas y exporter Prometheus
 - Sistema de autenticación de servicio más robusto (JWT / OAuth2)
 
 ## Licencia

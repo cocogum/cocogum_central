@@ -10,6 +10,7 @@ Este documento resume cómo generar, rotar y proteger las variables sensibles de
 | `INTERNAL_SHARED_TOKEN` | Autenticación simple de endpoints internos | `python -c "import secrets;print(secrets.token_hex(32))"` (64 hex) |
 | `REGISTRO_SHARED_TOKEN` | Token compartido para el servicio registro | Igual que INTERNAL_SHARED_TOKEN |
 | `POSTGRES_PASSWORD` | Password DB Postgres | 24+ chars, mezcla mayúsculas, minúsculas, dígitos y símbolos |
+| `SERVICE_JWT_SECRET` | Firmar JWT service-to-service | `python -c "import secrets;print(secrets.token_urlsafe(48))"` |
 
 ## Buenas prácticas
 
@@ -41,6 +42,7 @@ Estos tokens son mecanismos de integración ligera. No sustituyen un sistema de 
 - [ ] `DJANGO_SECRET_KEY` > 50 chars y no reutilizada.
 - [ ] `POSTGRES_PASSWORD` fuerte (longitud >= 20).
 - [ ] Tokens internos hex de 64 caracteres.
+- [ ] `SERVICE_JWT_SECRET` definido y distinto a claves anteriores.
 - [ ] `ENABLE_HSTS=True` (si el dominio ya sirve por HTTPS estable).
 
 ## Futuras mejoras

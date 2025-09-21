@@ -2,6 +2,7 @@
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from .auth import ServiceJWTAuthentication
 from .models import BilleteraVavir
 from .serializers import BilleteraVavirSerializer, ProfileSerializer, PasswordChangeSerializer
 from django.conf import settings
@@ -186,3 +187,21 @@ class PasswordChangeView(APIView):
                       metadata={'event': 'password_change'})
             return Response({'detail': 'Contraseña actualizada'})
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class InternalPingView(APIView):
+    """Endpoint interno protegido por JWT para comprobación S2S.
+    Enviar Authorization: Bearer <token> generado con create_service_jwt.
+    """
+    authentication_classes = [ServiceJWTAuthentication]
+    permission_classes = []
+
+    def get(self, request):
+        claims = request.auth or {}
+        return Response({
+            'status': 'ok',
+            'aud': claims.get('aud'),
+            'iss': claims.get('iss'),
+            'sub': claims.get('sub'),
+            'exp': claims.get('exp'),
+        })

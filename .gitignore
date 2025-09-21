@@ -1,29 +1,77 @@
-# Python
+# ----------------------
+# Python / Django / FastAPI
+# ----------------------
 __pycache__/
 *.py[cod]
 *.pyo
 *.pyd
 *.so
 *.egg-info/
+*.egg
+.eggs/
+build/
+dist/
+pip-wheel-metadata/
 
-# Virtualenv
-.env*/
+# Bytecode cache dirs
+.pytest_cache/
+.cache/
+
+# Coverage / testing
+.coverage*
+htmlcov/
+*.cover
+*.py,cover
+
+# Logs
+*.log
+
+# ----------------------
+# Entornos virtuales
+# ----------------------
+.venv/
 venv/
+.env*/          # Directorios que empiecen por .env (no afecta al archivo .env)
 .env.local
+.env             # Archivo principal de variables (no versionar)
+.env.production
+.env.*.local
+# Mantener un archivo ejemplo versionado:
+!.env.example
 
-# Django static/media
+# ----------------------
+# Bases de datos locales
+# ----------------------
+db.sqlite3
+fastapi.sqlite
+
+# ----------------------
+# Archivos Django generados
+# ----------------------
 staticfiles/
 media/
 
-# SQLite (si se usa en local)
-db.sqlite3
-
-# Entornos y secretos reales (mantener ejemplos versionados)
-.env
-.env.production
-.env.admin0
-.env.*.local
-
-# Traefik cert storage
+# ----------------------
+# Traefik / Certificados
+# ----------------------
 acme.json
 letsencrypt/
+
+# ----------------------
+# Docker (opcional)
+# ----------------------
+docker-compose.override.yml
+*.pid
+
+# ----------------------
+# IDE / Editor
+# ----------------------
+.vscode/
+.idea/
+*.swp
+
+# ----------------------
+# SO / Miscelánea
+# ----------------------
+.DS_Store
+Thumbs.db

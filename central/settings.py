@@ -96,6 +96,13 @@ REST_FRAMEWORK = {
 
 INTERNAL_SHARED_TOKEN = os.getenv('INTERNAL_SHARED_TOKEN', 'dev_internal_token')
 
+# --- Configuración JWT service-to-service ---
+SERVICE_JWT_SECRET = os.getenv('SERVICE_JWT_SECRET', 'dev_service_jwt_secret')
+SERVICE_JWT_ALG = os.getenv('SERVICE_JWT_ALG', 'HS256')
+SERVICE_JWT_TTL_SECONDS = int(os.getenv('SERVICE_JWT_TTL_SECONDS', '300'))  # 5 minutos default
+SERVICE_JWT_AUDIENCE = os.getenv('SERVICE_JWT_AUDIENCE', 'cocogum-central')
+SERVICE_JWT_ISSUER = os.getenv('SERVICE_JWT_ISSUER', 'cocogum-central')
+
 # --- Seguridad / endurecimiento en producción ---
 FORCE_HTTPS = os.getenv('FORCE_HTTPS', 'True') == 'True'
 ENABLE_HSTS = os.getenv('ENABLE_HSTS', 'True') == 'True'
@@ -109,6 +116,15 @@ if FORCE_HTTPS and not DEBUG:
     CSRF_COOKIE_SAMESITE = 'Lax'
     SESSION_COOKIE_SAMESITE = 'Lax'
     SECURE_SSL_REDIRECT = True
+    # Cookies solo accesibles vía HTTP (mitiga XSS para sesión)
+    SESSION_COOKIE_HTTPONLY = True
+    CSRF_COOKIE_HTTPONLY = False  # Mantener False para formularios clásicos; True si se usa rotación manual vía JS
+
+    # Cabeceras adicionales endurecimiento
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+    X_FRAME_OPTIONS = 'DENY'
+    SECURE_BROWSER_XSS_FILTER = True  # Django <=4 lo ignoraba; mantenido por claridad, Traefik añade similar
 
     if ENABLE_HSTS:
         # 2 años (en segundos) + includeSubDomains
@@ -122,4 +138,8 @@ for host in ALLOWED_HOSTS:
     if host and host not in ('localhost', '127.0.0.1'):
         _csrf_hosts.append(f"https://{host}")
 CSRF_TRUSTED_ORIGINS = _csrf_hosts
+
+# Política simple de permisos (cuando se sirvan recursos incrustados, considerar Helmet a nivel proxy)
+# Ejemplo futuro: PERMISSIONS_POLICY = { 'geolocation': '()' }
+
 

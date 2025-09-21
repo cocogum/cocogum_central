@@ -8,6 +8,7 @@ from .views import (
     GovernanceRoleDeactivateView,
     ProfileView,
     PasswordChangeView,
+    InternalPingView,
 )
 
 urlpatterns = [
@@ -17,6 +18,7 @@ urlpatterns = [
     path('internal/participants/', InternalParticipantCreateView.as_view(), name='internal-participant-create'),
     path('internal/governance/roles/', GovernanceRoleListCreateView.as_view(), name='governance-roles'),
     path('internal/governance/roles/<int:role_id>/deactivate/', GovernanceRoleDeactivateView.as_view(), name='governance-role-deactivate'),
+    path('internal/ping/', InternalPingView.as_view(), name='internal-ping'),
     path('profile/', ProfileView.as_view(), name='profile'),
     path('profile/change-password/', PasswordChangeView.as_view(), name='profile-change-password'),
 ]
