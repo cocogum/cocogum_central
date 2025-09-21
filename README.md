@@ -1,5 +1,7 @@
 # COCOGUM Central
 
+![CI](https://github.com/cocogum/cocogum_central/actions/workflows/ci.yml/badge.svg)
+
 Plataforma central (Django + DRF) para coordinar portales y servicios satélite (registro, Vavir, futuros portales regionales). Incluye base de despliegue con Docker, Traefik y Postgres.
 
 ## Características
