@@ -1,0 +1,169 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+<style>
+    .backup-section {
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 20px;
+        margin: 20px 0;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .backup-section h3 {
+        margin-top: 0;
+        color: #417690;
+        border-bottom: 2px solid #417690;
+        padding-bottom: 10px;
+    }
+    
+    .backup-button {
+        display: inline-block;
+        padding: 15px 30px;
+        margin: 10px 10px 10px 0;
+        background: #417690;
+        color: white;
+        text-decoration: none;
+        border-radius: 4px;
+        border: none;
+        cursor: pointer;
+        font-size: 1.1em;
+    }
+    
+    .backup-button:hover {
+        background: #305a72;
+    }
+    
+    .backup-list {
+        margin-top: 20px;
+    }
+    
+    .backup-item {
+        padding: 15px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        margin: 10px 0;
+        background: #f9f9f9;
+    }
+    
+    .backup-item:hover {
+        background: #f0f0f0;
+    }
+    
+    .file-size {
+        color: #666;
+        font-size: 0.9em;
+    }
+    
+    .backup-date {
+        color: #417690;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1>💾 Gestión de Respaldos</h1>
+
+<div class="backup-section">
+    <h3>Crear Nuevo Respaldo</h3>
+    <p>Seleccione el tipo de respaldo que desea crear:</p>
+    
+    <form method="post">
+        {% csrf_token %}
+        
+        <button type="submit" name="backup_type" value="database" class="backup-button">
+            🗄️ Respaldar Base de Datos
+        </button>
+        
+        <button type="submit" name="backup_type" value="auditlog" class="backup-button">
+            📝 Exportar Logs de Auditoría
+        </button>
+    </form>
+    
+    <div style="margin-top: 20px; padding: 15px; background: #e3f2fd; border-left: 4px solid #2196f3; border-radius: 4px;">
+        <strong>ℹ️ Información:</strong>
+        <ul>
+            <li><strong>Base de Datos:</strong> Crea un dump completo de PostgreSQL en formato SQL</li>
+            <li><strong>Audit Logs:</strong> Exporta todos los registros de auditoría a formato JSON</li>
+            <li>Los respaldos se guardan en <code>/tmp/</code> con marca de tiempo</li>
+            <li>Se recomienda descargar y almacenar en ubicación segura externa</li>
+        </ul>
+    </div>
+</div>
+
+<div class="backup-section">
+    <h3>Respaldos Existentes</h3>
+    
+    {% if backups %}
+        <div class="backup-list">
+            {% for backup in backups %}
+            <div class="backup-item">
+                <strong>{{ backup.nombre }}</strong><br>
+                <span class="file-size">Tamaño: {{ backup.tamano|filesizeformat }}</span> - 
+                <span class="backup-date">{{ backup.fecha|date:"Y-m-d H:i:s" }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p style="color: #999;">No hay respaldos disponibles en este momento.</p>
+    {% endif %}
+</div>
+
+<div class="backup-section">
+    <h3>🔒 Gestión de Respaldos VAVIR</h3>
+    <p>Los respaldos del sistema VAVIR (asset backing) se gestionan de forma independiente.</p>
+    
+    <div style="padding: 15px; background: #fff3cd; border-left: 4px solid #ff9800; border-radius: 4px; margin-top: 15px;">
+        <strong>⚠️ Importante:</strong>
+        <ul>
+            <li>Cada VAVIR debe estar respaldado por un activo real certificado</li>
+            <li>Los respaldos físicos se registran en el sistema de certificación</li>
+            <li>La base de datos VAVIR tiene su propio sistema de backup independiente</li>
+            <li>Script disponible: <code>/srv/vavir/backup_vavir.sh</code></li>
+        </ul>
+    </div>
+    
+    <div style="margin-top: 15px;">
+        <a href="https://vavir.cocogum.org/admin" target="_blank" class="backup-button">
+            🔗 Abrir Admin VAVIR
+        </a>
+    </div>
+</div>
+
+<div class="backup-section">
+    <h3>📋 Programación de Respaldos Automáticos</h3>
+    <p>Configure respaldos automáticos usando cron:</p>
+    
+    <pre style="background: #263238; color: #aed581; padding: 15px; border-radius: 4px; overflow-x: auto;">
+# Respaldo diario de base de datos a las 2 AM
+0 2 * * * /usr/bin/pg_dump -h localhost -U cocogum cocogum_db > /backups/cocogum_$(date +\%Y\%m\%d).sql
+
+# Respaldo semanal de audit logs los domingos a las 3 AM
+0 3 * * 0 python /home/cocogum_central/cocogum_central/manage.py dumpdata core.AuditLog > /backups/auditlog_$(date +\%Y\%m\%d).json
+
+# Limpieza de respaldos antiguos (>30 días)
+0 4 * * * find /backups -name "*.sql" -mtime +30 -delete
+</pre>
+    
+    <div style="margin-top: 15px; padding: 15px; background: #e8f5e9; border-left: 4px solid #4caf50; border-radius: 4px;">
+        <strong>✅ Recomendaciones:</strong>
+        <ul>
+            <li>Almacenar respaldos en ubicación externa al servidor</li>
+            <li>Cifrar respaldos con datos sensibles</li>
+            <li>Probar restauración periódicamente</li>
+            <li>Mantener al menos 30 días de historial</li>
+            <li>Documentar procedimiento de restauración</li>
+        </ul>
+    </div>
+</div>
+
+<div style="margin-top: 20px;">
+    <a href="{% url 'admin:index' %}" class="backup-button" style="background: #666;">
+        ← Volver al Panel de Control
+    </a>
+</div>
+
+{% endblock %}

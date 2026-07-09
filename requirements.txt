@@ -1,0 +1,32 @@
+# Django Core
+Django>=4.2,<5.0
+dj-database-url
+psycopg2-binary
+gunicorn
+python-dotenv
+gevent
+
+# Django REST Framework & JWT
+djangorestframework
+PyJWT
+
+# API & Servicios
+requests
+httpx
+structlog
+
+# Otros
+django-redis
+Pillow
+whitenoise
+
+# FastAPI (si se usa en el mismo build)
+fastapi
+uvicorn[standard]
+pydantic
+sqlmodel
+alembic
+httpx
+
+
+  

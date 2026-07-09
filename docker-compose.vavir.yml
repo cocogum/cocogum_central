@@ -1,0 +1,178 @@
+# DOCKER COMPOSE INDEPENDIENTE PARA VAVIR + AUTH SERVICE
+# Este stack funciona completamente separado de COCOGUM Central
+# Solo necesita acceso a la DB de COCOGUM Central para certificación
+
+volumes:
+  vavir_pg_data: {}
+  redis_data: {}
+  vavir_letsencrypt: {}
+
+networks:
+  vavir_network:
+    driver: bridge
+  web:
+    external: true
+  # Red para acceso a DB de COCOGUM Central (solo lectura)
+  cocogum_network:
+    external: true
+    name: cocogum_central_internal
+
+services:
+  # Redis compartido para Auth Service y VAVIR
+  redis:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks:
+      - vavir_network
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Base de datos independiente para VAVIR
+  vavir-db:
+    image: postgres:17.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vavir_db
+      POSTGRES_USER: vavir
+      POSTGRES_PASSWORD: ${VAVIR_DB_PASSWORD:?VAVIR_DB_PASSWORD is required}
+    volumes:
+      - vavir_pg_data:/var/lib/postgresql/data
+    networks:
+      - vavir_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vavir"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Auth Service - Accede a DB COCOGUM Central pero funciona independiente
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      # Acceso a DB COCOGUM Central para certificación
+      - COCOGUM_DATABASE_URL=postgresql://cocogum:${COCOGUM_DB_PASSWORD:?COCOGUM_DB_PASSWORD is required}@db:5432/central
+      - AUTH_JWT_SECRET=${AUTH_JWT_SECRET:?AUTH_JWT_SECRET is required}
+      - REDIS_URL=redis://redis:6379/2
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - VALID_CEP_CODES=${VALID_CEP_CODES:-}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - vavir_network
+      - cocogum_network  # Para acceso a DB COCOGUM Central
+    ports:
+      - "9002:9002"  # Expuesto para municipios
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9002/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # VAVIR - Servicio de Valores Virtuales completamente independiente
+  vavir:
+    build:
+      context: ./services/vavir
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=postgresql://vavir:${VAVIR_DB_PASSWORD:?VAVIR_DB_PASSWORD is required}@vavir-db:5432/vavir_db
+      - VAVIR_JWT_SECRET=${VAVIR_JWT_SECRET:?VAVIR_JWT_SECRET is required}
+      - AUTH_SERVICE_URL=http://auth-service:9002
+      - REDIS_URL=redis://redis:6379/1
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - MAX_TRANSACTION_AMOUNT=${MAX_TRANSACTION_AMOUNT:-1000000.0}
+    depends_on:
+      vavir-db:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - vavir_network
+    ports:
+      - "9001:9001"  # Expuesto para países (a través de API Gateway)
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9001/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # API Gateway para exposición controlada a países
+  vavir-gateway:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ./config/nginx-vavir-gateway.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - vavir_network
+      - web
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.vavir.rule=Host(`vavir.cocogum.org`)"
+      - "traefik.http.routers.vavir.entrypoints=web"
+      - "traefik.http.routers.vavir-secure.rule=Host(`vavir.cocogum.org`)"
+      - "traefik.http.routers.vavir-secure.entrypoints=websecure"
+      - "traefik.http.routers.vavir-secure.tls.certresolver=le"
+      - "traefik.http.services.vavir.loadbalancer.server.port=80"
+      - "traefik.docker.network=web"
+    depends_on:
+      - vavir
+      - auth-service
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Traefik independiente para VAVIR
+  traefik-vavir:
+    image: traefik:v3.1
+    restart: unless-stopped
+    command:
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      - "--log.level=INFO"
+      - "--certificatesresolvers.le.acme.httpchallenge=true"
+      - "--certificatesresolvers.le.acme.httpchallenge.entrypoint=web"
+      - "--certificatesresolvers.le.acme.email=${ACME_EMAIL:?ACME_EMAIL is required}"
+      - "--certificatesresolvers.le.acme.storage=/letsencrypt/acme.json"
+    ports:
+      - "9080:80"    # Puerto HTTP para VAVIR
+      - "9443:443"   # Puerto HTTPS para VAVIR
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./vavir_letsencrypt:/letsencrypt
+    networks:
+      - web
+    labels:
+      - "traefik.http.middlewares.https-redirect.redirectscheme.scheme=https"
+
+  # Monitor de salud del stack VAVIR
+  vavir-monitor:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    volumes:
+      - ./config/prometheus-vavir.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - vavir_network
+    ports:
+      - "9090:9090"
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'

@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Procesar Pago - VAVIR Admin{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <h1 class="mt-4 mb-4">
+                <i class="fas fa-money-bill-wave"></i> Procesar Pago Manual VAVIR
+            </h1>
+            
+            {% if error %}
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <strong><i class="fas fa-exclamation-triangle"></i> Error:</strong> {{ error }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endif %}
+
+            {% if success %}
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <strong><i class="fas fa-check-circle"></i> ¡Éxito!</strong> El pago ha sido procesado correctamente.
+                <br><strong>ID Transacción:</strong> <code>{{ transaction_id }}</code>
+                <br><strong>Monto:</strong> ${{ amount }}
+                <br>
+                <div class="mt-3">
+                    <a href="{% url 'vavir:monitor_transacciones' %}" class="btn btn-sm btn-success">
+                        <i class="fas fa-chart-line"></i> Ver en Monitor
+                    </a>
+                    <a href="{% url 'vavir:procesar_pago' %}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus"></i> Procesar Otro Pago
+                    </a>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endif %}
+
+            <div class="row">
+                <!-- Formulario de Pago -->
+                <div class="col-md-7">
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h3 class="mb-0"><i class="fas fa-exchange-alt"></i> Datos de la Transacción</h3>
+                        </div>
+                        <div class="card-body">
+                            <form method="post" id="paymentForm">
+                                {% csrf_token %}
+                                
+                                <div class="mb-3">
+                                    <label for="from_account" class="form-label">
+                                        Cuenta Origen *
+                                        <i class="fas fa-info-circle text-info" data-bs-toggle="tooltip" 
+                                           title="Formato: 12345-67890-123"></i>
+                                    </label>
+                                    <input type="text" class="form-control" id="from_account" name="from_account" 
+                                           placeholder="12345-67890-123" pattern="[0-9]{5}-[0-9]{5}-[0-9]{3}" required>
+                                    <small class="form-text text-muted">Cuenta desde donde se debitará el monto</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="to_account" class="form-label">
+                                        Cuenta Destino *
+                                        <i class="fas fa-info-circle text-info" data-bs-toggle="tooltip" 
+                                           title="Formato: 12345-67890-123"></i>
+                                    </label>
+                                    <input type="text" class="form-control" id="to_account" name="to_account" 
+                                           placeholder="54321-09876-456" pattern="[0-9]{5}-[0-9]{5}-[0-9]{3}" required>
+                                    <small class="form-text text-muted">Cuenta que recibirá el pago</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="amount" class="form-label">Monto *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" class="form-control" id="amount" name="amount" 
+                                               step="0.01" min="0.01" max="1000000" required>
+                                    </div>
+                                    <small class="form-text text-muted">Monto a transferir (máximo: $1,000,000)</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="transaction_type" class="form-label">Tipo de Transacción</label>
+                                    <select class="form-select" id="transaction_type" name="transaction_type">
+                                        <option value="payment" selected>Pago</option>
+                                        <option value="transfer">Transferencia</option>
+                                        <option value="adjustment">Ajuste Manual</option>
+                                        <option value="refund">Reembolso</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="description" class="form-label">Descripción *</label>
+                                    <textarea class="form-control" id="description" name="description" 
+                                              rows="2" minlength="10" maxlength="500" required 
+                                              placeholder="Ej: Pago manual por ajuste de cuenta"></textarea>
+                                    <small class="form-text text-muted">Descripción breve de la transacción (10-500 caracteres)</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="admin_notes" class="form-label">Notas Administrativas *</label>
+                                    <textarea class="form-control" id="admin_notes" name="admin_notes" 
+                                              rows="3" minlength="15" required 
+                                              placeholder="Justificación detallada de la transacción manual..."></textarea>
+                                    <small class="form-text text-muted">
+                                        <strong>Importante:</strong> Estas notas quedan registradas en auditoría. 
+                                        Explique claramente el motivo del pago manual.
+                                    </small>
+                                </div>
+
+                                <div class="mb-3 form-check">
+                                    <input type="checkbox" class="form-check-input" id="confirm_payment" required>
+                                    <label class="form-check-label" for="confirm_payment">
+                                        <strong>Confirmo que he verificado los datos y autorizo esta transacción</strong>
+                                    </label>
+                                </div>
+
+                                <hr>
+
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-success btn-lg" id="submitBtn">
+                                        <i class="fas fa-paper-plane"></i> Procesar Pago Ahora
+                                    </button>
+                                    <a href="{% url 'vavir:panel_control' %}" class="btn btn-secondary">
+                                        <i class="fas fa-times"></i> Cancelar
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel de Ayuda -->
+                <div class="col-md-5">
+                    <!-- Resumen Pre-Envío -->
+                    <div class="card mb-3">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0"><i class="fas fa-clipboard-check"></i> Resumen</h5>
+                        </div>
+                        <div class="card-body">
+                            <p id="summary_message" class="text-muted">
+                                <em>Complete el formulario para ver el resumen</em>
+                            </p>
+                            <div id="summary_content" style="display: none;">
+                                <table class="table table-sm">
+                                    <tr>
+                                        <th>Origen:</th>
+                                        <td id="summary_from">-</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Destino:</th>
+                                        <td id="summary_to">-</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Monto:</th>
+                                        <td id="summary_amount" class="fw-bold text-success">$0.00</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Tipo:</th>
+                                        <td id="summary_type">-</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Información Importante -->
+                    <div class="card border-warning">
+                        <div class="card-header bg-warning">
+                            <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Advertencias</h5>
+                        </div>
+                        <div class="card-body">
+                            <ul class="mb-0">
+                                <li>Esta operación es <strong>irreversible</strong></li>
+                                <li>El pago se procesará <strong>inmediatamente</strong></li>
+                                <li>Se verificará balance antes de procesar</li>
+                                <li>Quedará registrado en auditoría con su usuario</li>
+                                <li>Se notificará a las partes involucradas (si configurado)</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Validaciones Automáticas -->
+                    <div class="card mt-3 border-info">
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0"><i class="fas fa-shield-alt"></i> Validaciones Automáticas</h5>
+                        </div>
+                        <div class="card-body">
+                            <ul class="mb-0">
+                                <li><i class="fas fa-check text-success"></i> Balance suficiente en cuenta origen</li>
+                                <li><i class="fas fa-check text-success"></i> Cuentas activas y no bloqueadas</li>
+                                <li><i class="fas fa-check text-success"></i> Monto dentro de límites permitidos</li>
+                                <li><i class="fas fa-check text-success"></i> Formato de cuentas correcto</li>
+                                <li><i class="fas fa-check text-success"></i> Descripción y notas completas</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Accesos Rápidos -->
+                    <div class="card mt-3">
+                        <div class="card-header bg-secondary text-white">
+                            <h5 class="mb-0"><i class="fas fa-link"></i> Accesos Rápidos</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-grid gap-2">
+                                <a href="{% url 'vavir:gestionar_cuentas' %}" class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-users"></i> Buscar Cuentas
+                                </a>
+                                <a href="{% url 'vavir:monitor_transacciones' %}" class="btn btn-outline-info btn-sm">
+                                    <i class="fas fa-chart-line"></i> Monitor de Transacciones
+                                </a>
+                                <a href="{% url 'vavir:estado_sistema' %}" class="btn btn-outline-warning btn-sm">
+                                    <i class="fas fa-heartbeat"></i> Estado del Sistema
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Actualizar resumen en tiempo real
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('paymentForm');
+    const fromAccount = document.getElementById('from_account');
+    const toAccount = document.getElementById('to_account');
+    const amount = document.getElementById('amount');
+    const transactionType = document.getElementById('transaction_type');
+    
+    function updateSummary() {
+        const hasData = fromAccount.value || toAccount.value || amount.value;
+        
+        if (hasData) {
+            document.getElementById('summary_message').style.display = 'none';
+            document.getElementById('summary_content').style.display = 'block';
+            
+            document.getElementById('summary_from').textContent = fromAccount.value || '-';
+            document.getElementById('summary_to').textContent = toAccount.value || '-';
+            document.getElementById('summary_amount').textContent = amount.value ? 
+                '$' + parseFloat(amount.value).toFixed(2) : '$0.00';
+            document.getElementById('summary_type').textContent = 
+                transactionType.options[transactionType.selectedIndex].text;
+        } else {
+            document.getElementById('summary_message').style.display = 'block';
+            document.getElementById('summary_content').style.display = 'none';
+        }
+    }
+    
+    fromAccount.addEventListener('input', updateSummary);
+    toAccount.addEventListener('input', updateSummary);
+    amount.addEventListener('input', updateSummary);
+    transactionType.addEventListener('change', updateSummary);
+    
+    // Confirmación antes de enviar
+    form.addEventListener('submit', function(e) {
+        const confirmMsg = `¿Está seguro de procesar este pago?\n\n` +
+            `Origen: ${fromAccount.value}\n` +
+            `Destino: ${toAccount.value}\n` +
+            `Monto: $${amount.value}\n\n` +
+            `Esta acción NO se puede deshacer.`;
+        
+        if (!confirm(confirmMsg)) {
+            e.preventDefault();
+        } else {
+            // Deshabilitar botón para evitar doble submit
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('submitBtn').innerHTML = 
+                '<i class="fas fa-spinner fa-spin"></i> Procesando...';
+        }
+    });
+    
+    // Tooltips Bootstrap
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

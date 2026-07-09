@@ -1,0 +1,63 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{#
+  COCOGUM Central Admin - Branding personalizado
+  Incluye encabezado atractivo y pie de página con llamadas a la acción
+#}
+
+{% block title %}COCOGUM Central | {{ title }}{% endblock %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}" />
+{% endblock %}
+
+{% block branding %}
+  <div id="site-name">
+    <a href="{% url 'admin:index' %}">
+      <img src="{% static 'images/logos/logococogum.webp' %}" alt="Logo COCOGUM" height="48" />
+      <h1>COCOGUM Central</h1>
+    </a>
+    <div class="admin-subtitle">
+      Centro de Administración y Gestión Empresarial Supranacional
+    </div>
+  </div>
+{% endblock %}
+
+{% block nav-global %}
+  {{ block.super }}
+{% endblock %}
+
+{% block footer %}
+  {{ block.super }}
+  <footer class="admin-footer">
+    <div class="footer-content">
+      <div class="footer-branding">
+        <img src="{% static 'images/logos/logococogum.webp' %}" alt="Logo COCOGUM" />
+        <div class="footer-title">COCOGUM Central</div>
+      </div>
+      
+      <div class="footer-description">
+        Construyendo infraestructura comunitaria para un desarrollo social equitativo y sostenible. 
+        Desde este panel administrativo gestionas la coordinación de actividades y la validación 
+        de acciones que permiten el funcionamiento de toda la estructura empresarial supranacional.
+      </div>
+      
+      <div class="footer-actions">
+        <a href="/" class="footer-btn" target="_blank">
+          🌐 Ver Sitio Público
+        </a>
+        <a href="/api/" class="footer-btn secondary" target="_blank">
+          🔧 API Documentation
+        </a>
+        <a href="https://github.com/cocogum/cocogum_central" class="footer-btn secondary" target="_blank">
+          📚 Repositorio
+        </a>
+      </div>
+      
+      <div class="footer-meta">
+        © {% now "Y" %} COCOGUM Central · Infraestructura comunitaria que es de todos
+      </div>
+    </div>
+  </footer>
+{% endblock %}

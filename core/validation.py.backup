@@ -1,0 +1,360 @@
+"""
+Sistema de Validación Cruzada COCOGUM
+=====================================
+
+Mecanismo de doble validación que garantiza coherencia entre:
+- Canal EMPRODEM (datos municipales)
+- Canal Red (validación de Red Comercial/Técnica/Comunal)
+
+Si existe dato de EMPRODEM sin validación de Red → Bloqueo automático
+hasta resolver discrepancia.
+"""
+
+from enum import Enum
+from typing import Dict, Optional, Tuple
+from datetime import datetime, timedelta
+from django.db import models
+from django.utils import timezone
+from core.models import Participant
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+class ValidationStatus(models.TextChoices):
+    """Estados de validación cruzada"""
+    PENDING_EMPRODEM = 'pending_emprodem', 'Pendiente validación EMPRODEM'
+    PENDING_RED = 'pending_red', 'Pendiente validación Red'
+    VALIDATED_BOTH = 'validated_both', 'Validado ambos canales'
+    DISCREPANCY_DETECTED = 'discrepancy', 'Discrepancia detectada'
+    BLOCKED = 'blocked', 'Transacción bloqueada'
+    RESOLVED = 'resolved', 'Discrepancia resuelta'
+
+
+class ValidationChannel(models.TextChoices):
+    """Canales de validación"""
+    EMPRODEM = 'emprodem', 'Canal EMPRODEM'
+    RED_COMERCIAL = 'red_comercial', 'Red Comercial'
+    RED_TECNICA = 'red_tecnica', 'Red Técnica'
+    RED_COMUNAL = 'red_comunal', 'Red Comunal'
+
+
+class TransactionValidation(models.Model):
+    """
+    Registro de validación cruzada para cada transacción VAVIR
+    """
+    transaction_id = models.CharField(max_length=100, unique=True, db_index=True)
+    participant = models.ForeignKey(Participant, on_delete=models.CASCADE)
+    
+    # Estados de validación por canal
+    emprodem_validated = models.BooleanField(default=False)
+    emprodem_timestamp = models.DateTimeField(null=True, blank=True)
+    emprodem_data = models.JSONField(default=dict)
+    
+    red_validated = models.BooleanField(default=False)
+    red_timestamp = models.DateTimeField(null=True, blank=True)
+    red_channel = models.CharField(
+        max_length=20, 
+        choices=ValidationChannel.choices,
+        null=True, blank=True
+    )
+    red_data = models.JSONField(default=dict)
+    
+    # Estado general
+    status = models.CharField(
+        max_length=20,
+        choices=ValidationStatus.choices,
+        default=ValidationStatus.PENDING_EMPRODEM
+    )
+    
+    # Información de discrepancias
+    discrepancy_reason = models.TextField(blank=True)
+    resolution_notes = models.TextField(blank=True)
+    resolved_by = models.CharField(max_length=100, blank=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    
+    # Metadatos
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        indexes = [
+            models.Index(fields=['status', 'created_at']),
+            models.Index(fields=['participant', 'status']),
+        ]
+    
+    def __str__(self):
+        return f"Validación {self.transaction_id} - {self.get_status_display()}"
+    
+    def is_transaction_blocked(self) -> bool:
+        """Verifica si la transacción está bloqueada"""
+        return self.status in [
+            ValidationStatus.DISCREPANCY_DETECTED,
+            ValidationStatus.BLOCKED
+        ]
+    
+    def can_process_transaction(self) -> bool:
+        """Verifica si la transacción puede procesarse"""
+        return self.status == ValidationStatus.VALIDATED_BOTH
+    
+    def time_since_discrepancy(self) -> Optional[timedelta]:
+        """Tiempo transcurrido desde detección de discrepancia"""
+        if self.status == ValidationStatus.DISCREPANCY_DETECTED and self.updated_at:
+            return timezone.now() - self.updated_at
+        return None
+
+
+class CrossValidationService:
+    """
+    Servicio principal de validación cruzada
+    """
+    
+    @staticmethod
+    def register_emprodem_validation(
+        transaction_id: str,
+        participant: Participant,
+        emprodem_data: Dict
+    ) -> TransactionValidation:
+        """
+        Registra validación desde canal EMPRODEM
+        """
+        validation, created = TransactionValidation.objects.get_or_create(
+            transaction_id=transaction_id,
+            defaults={
+                'participant': participant,
+                'status': ValidationStatus.PENDING_RED
+            }
+        )
+        
+        validation.emprodem_validated = True
+        validation.emprodem_timestamp = timezone.now()
+        validation.emprodem_data = emprodem_data
+        
+        # Si ya tiene validación de Red, marcar como completo
+        if validation.red_validated:
+            validation.status = ValidationStatus.VALIDATED_BOTH
+            logger.info(f"Transacción {transaction_id} validada por ambos canales")
+        else:
+            validation.status = ValidationStatus.PENDING_RED
+            logger.warning(
+                f"Transacción {transaction_id} pendiente validación Red. "
+                f"Datos EMPRODEM recibidos sin validación Red."
+            )
+        
+        validation.save()
+        return validation
+    
+    @staticmethod
+    def register_red_validation(
+        transaction_id: str,
+        participant: Participant,
+        red_channel: ValidationChannel,
+        red_data: Dict
+    ) -> TransactionValidation:
+        """
+        Registra validación desde canal Red
+        """
+        validation, created = TransactionValidation.objects.get_or_create(
+            transaction_id=transaction_id,
+            defaults={
+                'participant': participant,
+                'status': ValidationStatus.PENDING_EMPRODEM
+            }
+        )
+        
+        validation.red_validated = True
+        validation.red_timestamp = timezone.now()
+        validation.red_channel = red_channel
+        validation.red_data = red_data
+        
+        # Si ya tiene validación EMPRODEM, marcar como completo
+        if validation.emprodem_validated:
+            validation.status = ValidationStatus.VALIDATED_BOTH
+            logger.info(f"Transacción {transaction_id} validada por ambos canales")
+        else:
+            validation.status = ValidationStatus.PENDING_EMPRODEM
+            logger.info(f"Transacción {transaction_id} validada por Red, pendiente EMPRODEM")
+        
+        validation.save()
+        return validation
+    
+    @staticmethod
+    def detect_discrepancy(
+        transaction_id: str,
+        reason: str,
+        detected_by: str = "system"
+    ) -> TransactionValidation:
+        """
+        Detecta y marca discrepancia en validación
+        """
+        try:
+            validation = TransactionValidation.objects.get(
+                transaction_id=transaction_id
+            )
+            
+            validation.status = ValidationStatus.DISCREPANCY_DETECTED
+            validation.discrepancy_reason = reason
+            validation.save()
+            
+            logger.error(
+                f"DISCREPANCIA DETECTADA en transacción {transaction_id}: {reason}"
+            )
+            
+            # TODO: Enviar alerta a administradores
+            CrossValidationService._send_discrepancy_alert(validation)
+            
+            return validation
+            
+        except TransactionValidation.DoesNotExist:
+            logger.error(f"Transacción {transaction_id} no encontrada para marcar discrepancia")
+            raise
+    
+    @staticmethod
+    def validate_transaction_consistency(transaction_id: str) -> Tuple[bool, Optional[str]]:
+        """
+        Valida consistencia entre datos EMPRODEM y Red
+        """
+        try:
+            validation = TransactionValidation.objects.get(
+                transaction_id=transaction_id
+            )
+            
+            if not (validation.emprodem_validated and validation.red_validated):
+                return False, "Validación incompleta"
+            
+            # Comparar datos críticos
+            emprodem_amount = validation.emprodem_data.get('amount')
+            red_amount = validation.red_data.get('amount')
+            
+            if emprodem_amount != red_amount:
+                reason = f"Monto inconsistente: EMPRODEM={emprodem_amount}, Red={red_amount}"
+                CrossValidationService.detect_discrepancy(transaction_id, reason)
+                return False, reason
+            
+            # Verificar timestamps (tolerancia de 5 minutos)
+            time_diff = abs(
+                (validation.emprodem_timestamp - validation.red_timestamp).total_seconds()
+            )
+            if time_diff > 300:  # 5 minutos
+                reason = f"Diferencia temporal excesiva: {time_diff} segundos"
+                CrossValidationService.detect_discrepancy(transaction_id, reason)
+                return False, reason
+            
+            return True, None
+            
+        except TransactionValidation.DoesNotExist:
+            return False, "Transacción no encontrada"
+    
+    @staticmethod
+    def resolve_discrepancy(
+        transaction_id: str,
+        resolution_notes: str,
+        resolved_by: str
+    ) -> TransactionValidation:
+        """
+        Resuelve discrepancia manualmente
+        """
+        validation = TransactionValidation.objects.get(
+            transaction_id=transaction_id
+        )
+        
+        validation.status = ValidationStatus.RESOLVED
+        validation.resolution_notes = resolution_notes
+        validation.resolved_by = resolved_by
+        validation.resolved_at = timezone.now()
+        validation.save()
+        
+        logger.info(
+            f"Discrepancia resuelta en transacción {transaction_id} por {resolved_by}"
+        )
+        
+        return validation
+    
+    @staticmethod
+    def get_pending_validations(hours_old: int = 1) -> models.QuerySet:
+        """
+        Obtiene transacciones pendientes de validación
+        """
+        cutoff_time = timezone.now() - timedelta(hours=hours_old)
+        
+        return TransactionValidation.objects.filter(
+            status__in=[
+                ValidationStatus.PENDING_EMPRODEM,
+                ValidationStatus.PENDING_RED
+            ],
+            created_at__lt=cutoff_time
+        )
+    
+    @staticmethod
+    def get_blocked_transactions() -> models.QuerySet:
+        """
+        Obtiene transacciones bloqueadas por discrepancias
+        """
+        return TransactionValidation.objects.filter(
+            status__in=[
+                ValidationStatus.DISCREPANCY_DETECTED,
+                ValidationStatus.BLOCKED
+            ]
+        )
+    
+    @staticmethod
+    def _send_discrepancy_alert(validation: TransactionValidation):
+        """
+        Envía alerta de discrepancia (implementar integración)
+        """
+        # TODO: Implementar sistema de alertas
+        # - Notificación a administradores EMPRODEM
+        # - Alerta en panel CDOCOGUM
+        # - Log de auditoría
+        pass
+
+
+class ValidationMiddleware:
+    """
+    Middleware que intercepta transacciones VAVIR y aplica validación cruzada
+    """
+    
+    @staticmethod
+    def process_vavir_transaction(transaction_data: Dict) -> Dict:
+        """
+        Procesa transacción VAVIR aplicando validación cruzada
+        """
+        transaction_id = transaction_data.get('transaction_id')
+        
+        if not transaction_id:
+            raise ValueError("transaction_id requerido")
+        
+        try:
+            validation = TransactionValidation.objects.get(
+                transaction_id=transaction_id
+            )
+            
+            # Verificar si la transacción puede procesarse
+            if validation.is_transaction_blocked():
+                raise Exception(
+                    f"Transacción bloqueada: {validation.discrepancy_reason}"
+                )
+            
+            if not validation.can_process_transaction():
+                raise Exception(
+                    f"Transacción pendiente de validación: {validation.get_status_display()}"
+                )
+            
+            # Verificar consistencia final
+            is_consistent, error_msg = CrossValidationService.validate_transaction_consistency(
+                transaction_id
+            )
+            
+            if not is_consistent:
+                raise Exception(f"Inconsistencia detectada: {error_msg}")
+            
+            # Transacción validada, puede procesarse
+            logger.info(f"Transacción {transaction_id} aprobada para procesamiento")
+            return transaction_data
+            
+        except TransactionValidation.DoesNotExist:
+            # Primera vez que se ve esta transacción
+            logger.warning(
+                f"Transacción {transaction_id} sin validación previa. Pendiente."
+            )
+            raise Exception("Transacción pendiente de validación inicial")

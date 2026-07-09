@@ -1,0 +1,8 @@
+# Normalize line endings
+* text=auto
+
+# Python specific
+*.py linguist-language=Python
+
+# Mark migrations as generated code (optional for stats)
+*/migrations/*.py linguist-generated=true

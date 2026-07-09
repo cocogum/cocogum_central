@@ -1,0 +1,295 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Monitor de Transacciones VAVIR{% endblock %}
+
+{% block extra_head %}
+<style>
+.status-badge {
+    font-size: 0.9em;
+    padding: 0.3em 0.6em;
+}
+.transaction-row:hover {
+    background-color: #f8f9fa;
+    cursor: pointer;
+}
+.stats-card {
+    border-left: 4px solid;
+    margin-bottom: 1rem;
+}
+.stats-card.success { border-left-color: #28a745; }
+.stats-card.pending { border-left-color: #ffc107; }
+.stats-card.failed { border-left-color: #dc3545; }
+.auto-refresh {
+    position: fixed;
+    top: 70px;
+    right: 20px;
+    z-index: 1000;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Auto-refresh Toggle -->
+    <div class="auto-refresh">
+        <div class="card">
+            <div class="card-body p-2">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="autoRefresh" checked>
+                    <label class="form-check-label" for="autoRefresh">
+                        <small>Auto-actualizar (30s)</small>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mt-4 mb-4">
+                <i class="fas fa-chart-line"></i> Monitor de Transacciones en Tiempo Real
+            </h1>
+            
+            {% if error %}
+            <div class="alert alert-danger" role="alert">
+                <strong>Error:</strong> {{ error }}
+            </div>
+            {% endif %}
+
+            <!-- Estadísticas Rápidas -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card stats-card success">
+                        <div class="card-body">
+                            <h6 class="text-muted">Completadas Hoy</h6>
+                            <h2 class="mb-0">{{ stats.completed_today|default:"0" }}</h2>
+                            <small class="text-success">
+                                <i class="fas fa-arrow-up"></i> 
+                                ${{ stats.completed_amount_today|default:"0" }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stats-card pending">
+                        <div class="card-body">
+                            <h6 class="text-muted">Pendientes</h6>
+                            <h2 class="mb-0">{{ stats.pending|default:"0" }}</h2>
+                            <small class="text-warning">
+                                <i class="fas fa-clock"></i> 
+                                En proceso
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stats-card failed">
+                        <div class="card-body">
+                            <h6 class="text-muted">Fallidas Hoy</h6>
+                            <h2 class="mb-0">{{ stats.failed_today|default:"0" }}</h2>
+                            <small class="text-danger">
+                                <i class="fas fa-exclamation-triangle"></i> 
+                                Requieren atención
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stats-card">
+                        <div class="card-body">
+                            <h6 class="text-muted">Tasa de Éxito</h6>
+                            <h2 class="mb-0">{{ stats.success_rate|default:"0" }}%</h2>
+                            <small class="text-info">
+                                <i class="fas fa-check-circle"></i> 
+                                Últimas 24h
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtros -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <form method="get" class="row g-3" id="filterForm">
+                                <div class="col-md-3">
+                                    <label for="filter_status" class="form-label">Estado</label>
+                                    <select class="form-select" id="filter_status" name="status">
+                                        <option value="">Todos</option>
+                                        <option value="pending">Pendiente</option>
+                                        <option value="completed">Completado</option>
+                                        <option value="failed">Fallido</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="filter_type" class="form-label">Tipo</label>
+                                    <select class="form-select" id="filter_type" name="type">
+                                        <option value="">Todos</option>
+                                        <option value="payment">Pago</option>
+                                        <option value="transfer">Transferencia</option>
+                                        <option value="deposit">Depósito</option>
+                                        <option value="withdrawal">Retiro</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="filter_account" class="form-label">Cuenta</label>
+                                    <input type="text" class="form-control" id="filter_account" 
+                                           name="account" placeholder="12345-67890-123">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="filter_amount_min" class="form-label">Monto Mínimo</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" class="form-control" id="filter_amount_min" 
+                                               name="amount_min" step="0.01">
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-filter"></i> Aplicar Filtros
+                                    </button>
+                                    <a href="{% url 'vavir:monitor_transacciones' %}" class="btn btn-secondary">
+                                        <i class="fas fa-times"></i> Limpiar
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla de Transacciones -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">Transacciones Recientes</h5>
+                            <small id="lastUpdate">Última actualización: {{ now|date:"H:i:s" }}</small>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0" id="transactionsTable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Hora</th>
+                                            <th>ID Transacción</th>
+                                            <th>Tipo</th>
+                                            <th>Cuenta Origen</th>
+                                            <th>Cuenta Destino</th>
+                                            <th>Monto</th>
+                                            <th>Estado</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for tx in transactions %}
+                                        <tr class="transaction-row" data-tx-id="{{ tx.transaction_id }}">
+                                            <td><small>{{ tx.created_at|date:"H:i:s" }}</small></td>
+                                            <td><code>{{ tx.transaction_id|slice:":8" }}...</code></td>
+                                            <td>
+                                                <span class="badge bg-info">{{ tx.transaction_type }}</span>
+                                            </td>
+                                            <td><small>{{ tx.from_account|default:"-" }}</small></td>
+                                            <td><small>{{ tx.to_account|default:"-" }}</small></td>
+                                            <td><strong>${{ tx.amount }}</strong></td>
+                                            <td>
+                                                {% if tx.status == 'completed' %}
+                                                    <span class="badge bg-success status-badge">
+                                                        <i class="fas fa-check"></i> Completado
+                                                    </span>
+                                                {% elif tx.status == 'pending' %}
+                                                    <span class="badge bg-warning status-badge">
+                                                        <i class="fas fa-clock"></i> Pendiente
+                                                    </span>
+                                                {% elif tx.status == 'failed' %}
+                                                    <span class="badge bg-danger status-badge">
+                                                        <i class="fas fa-times"></i> Fallido
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm" role="group">
+                                                    <button class="btn btn-outline-info" onclick="viewDetails('{{ tx.transaction_id }}')">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    {% if tx.status == 'failed' %}
+                                                    <button class="btn btn-outline-warning" onclick="retryTx('{{ tx.transaction_id }}')">
+                                                        <i class="fas fa-redo"></i>
+                                                    </button>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="8" class="text-center py-4">
+                                                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                                                <p class="text-muted">No hay transacciones para mostrar</p>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botón Volver -->
+            <div class="row mt-4">
+                <div class="col-12">
+                    <a href="{% url 'vavir:panel_control' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Volver al Panel
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let autoRefreshInterval;
+
+// Auto-refresh functionality
+document.getElementById('autoRefresh').addEventListener('change', function(e) {
+    if (e.target.checked) {
+        startAutoRefresh();
+    } else {
+        stopAutoRefresh();
+    }
+});
+
+function startAutoRefresh() {
+    autoRefreshInterval = setInterval(() => {
+        location.reload();
+    }, 30000); // 30 segundos
+}
+
+function stopAutoRefresh() {
+    if (autoRefreshInterval) {
+        clearInterval(autoRefreshInterval);
+    }
+}
+
+function viewDetails(txId) {
+    alert('Ver detalles de transacción: ' + txId);
+    // TODO: Implementar modal con detalles completos
+}
+
+function retryTx(txId) {
+    if (confirm('¿Reintentar transacción ' + txId + '?')) {
+        alert('Funcionalidad pendiente');
+        // TODO: Implementar retry con AJAX
+    }
+}
+
+// Iniciar auto-refresh si está habilitado
+if (document.getElementById('autoRefresh').checked) {
+    startAutoRefresh();
+}
+</script>
+{% endblock %}

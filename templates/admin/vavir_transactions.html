@@ -1,0 +1,293 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+<style>
+    .fraud-section {
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 20px;
+        margin: 20px 0;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .fraud-section h3 {
+        margin-top: 0;
+        color: #c62828;
+        border-bottom: 2px solid #c62828;
+        padding-bottom: 10px;
+    }
+    
+    .filter-form {
+        background: #f5f5f5;
+        padding: 15px;
+        border-radius: 4px;
+        margin: 15px 0;
+    }
+    
+    .filter-form input, .filter-form select {
+        padding: 8px;
+        margin: 5px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+    
+    .filter-form button {
+        padding: 8px 20px;
+        background: #417690;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    
+    .transaction-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 20px 0;
+        font-size: 0.9em;
+    }
+    
+    .transaction-table th {
+        background: #417690;
+        color: white;
+        padding: 12px;
+        text-align: left;
+        position: sticky;
+        top: 0;
+    }
+    
+    .transaction-table td {
+        padding: 10px;
+        border-bottom: 1px solid #ddd;
+    }
+    
+    .transaction-table tr:hover {
+        background: #f9f9f9;
+    }
+    
+    .pattern-alert {
+        padding: 15px;
+        margin: 10px 0;
+        border-radius: 4px;
+        border-left: 4px solid;
+    }
+    
+    .pattern-ALTA {
+        background: #ffebee;
+        border-left-color: #c62828;
+    }
+    
+    .pattern-MEDIA {
+        background: #fff3cd;
+        border-left-color: #ff9800;
+    }
+    
+    .pattern-BAJA {
+        background: #e8f5e9;
+        border-left-color: #4caf50;
+    }
+    
+    .severity-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 0.85em;
+        font-weight: bold;
+    }
+    
+    .severity-badge.ALTA {
+        background: #c62828;
+        color: white;
+    }
+    
+    .severity-badge.MEDIA {
+        background: #ff9800;
+        color: white;
+    }
+    
+    .severity-badge.BAJA {
+        background: #4caf50;
+        color: white;
+    }
+    
+    .action-button {
+        padding: 6px 12px;
+        background: #417690;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.9em;
+    }
+    
+    .action-button:hover {
+        background: #305a72;
+    }
+    
+    .danger-action {
+        background: #c62828;
+    }
+    
+    .danger-action:hover {
+        background: #8e0000;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin: 20px 0;
+    }
+    
+    .stat-card {
+        background: #f5f5f5;
+        padding: 15px;
+        border-radius: 4px;
+        text-align: center;
+    }
+    
+    .stat-number {
+        font-size: 2em;
+        font-weight: bold;
+        color: #417690;
+    }
+    
+    .stat-label {
+        color: #666;
+        font-size: 0.9em;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1>💰 Transacciones VAVIR - Detección de Fraude</h1>
+
+<!-- Filtros -->
+<div class="fraud-section">
+    <h3>🔍 Filtros</h3>
+    <form method="get" class="filter-form">
+        <label>
+            Últimos días:
+            <select name="days">
+                <option value="1" {% if days == 1 %}selected{% endif %}>1 día</option>
+                <option value="7" {% if days == 7 %}selected{% endif %}>7 días</option>
+                <option value="30" {% if days == 30 %}selected{% endif %}>30 días</option>
+                <option value="90" {% if days == 90 %}selected{% endif %}>90 días</option>
+            </select>
+        </label>
+        
+        <label>
+            Monto mínimo (COP):
+            <input type="number" name="min_amount" value="{{ min_amount }}" step="1000">
+        </label>
+        
+        <button type="submit">Aplicar Filtros</button>
+    </form>
+</div>
+
+<!-- Estadísticas Rápidas -->
+<div class="fraud-section">
+    <h3>📊 Estadísticas</h3>
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number">{{ total_transactions }}</div>
+            <div class="stat-label">Total Transacciones</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ suspicious_patterns|length }}</div>
+            <div class="stat-label">Patrones Sospechosos</div>
+        </div>
+    </div>
+</div>
+
+<!-- Patrones Sospechosos -->
+{% if suspicious_patterns %}
+<div class="fraud-section">
+    <h3>⚠️ Patrones Sospechosos Detectados</h3>
+    
+    {% for pattern in suspicious_patterns %}
+    <div class="pattern-alert pattern-{{ pattern.severidad }}">
+        <span class="severity-badge {{ pattern.severidad }}">{{ pattern.severidad }}</span>
+        <strong>{{ pattern.tipo }}</strong>: {{ pattern.descripcion }}
+        
+        {% if pattern.tipo == 'MONTO_REPETIDO' %}
+            <div style="margin-top: 10px;">
+                💰 Monto: ₡{{ pattern.monto|floatformat:0 }} - 
+                🔄 Repeticiones: {{ pattern.repeticiones }}
+            </div>
+        {% elif pattern.tipo == 'HORA_EXACTA' %}
+            <div style="margin-top: 10px;">
+                🕐 Hora: {{ pattern.hora }} - 
+                📊 Transacciones: {{ pattern.transacciones }}
+            </div>
+        {% elif pattern.tipo == 'VENDEDOR_RAPIDO' %}
+            <div style="margin-top: 10px;">
+                👤 Vendedor: {{ pattern.vendedor }} - 
+                ⚡ Transacciones rápidas: {{ pattern.transacciones_rapidas }}
+            </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Lista de Transacciones -->
+<div class="fraud-section">
+    <h3>📋 Últimas Transacciones ({{ transactions|length }} de {{ total_transactions }})</h3>
+    
+    {% if transactions %}
+    <div style="max-height: 600px; overflow-y: auto;">
+        <table class="transaction-table">
+            <thead>
+                <tr>
+                    <th>Fecha/Hora</th>
+                    <th>Usuario</th>
+                    <th>Acción</th>
+                    <th>Vendedor</th>
+                    <th>Monto COP</th>
+                    <th>VAVIR</th>
+                    <th>IP</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in transactions %}
+                <tr>
+                    <td>{{ tx.created_at|date:"Y-m-d H:i:s" }}</td>
+                    <td>{{ tx.actor_username|default:"Sistema" }}</td>
+                    <td><span style="color: #417690; font-weight: bold;">{{ tx.action }}</span></td>
+                    <td>{{ tx.metadata.vendedor|default:"-" }}</td>
+                    <td>₡{{ tx.metadata.monto_cop|default:"0"|floatformat:0 }}</td>
+                    <td>{{ tx.metadata.vavir_acreditados|default:"0" }} VAVIR</td>
+                    <td>{{ tx.ip_address|default:"-" }}</td>
+                    <td>
+                        <button class="action-button" onclick="alert('Detalles: {{ tx.metadata }}')">
+                            Ver
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p style="color: #999; text-align: center; padding: 40px;">
+            No se encontraron transacciones con los filtros aplicados.
+        </p>
+    {% endif %}
+</div>
+
+<!-- Acciones -->
+<div style="margin-top: 20px;">
+    <a href="{% url 'admin:fraud_detection' %}" class="action-button danger-action">
+        🚨 Ver Sistema Anti-Fraude Completo
+    </a>
+    <a href="{% url 'admin:index' %}" class="action-button" style="background: #666;">
+        ← Volver al Panel
+    </a>
+</div>
+
+{% endblock %}

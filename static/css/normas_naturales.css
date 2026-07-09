@@ -1,0 +1,266 @@
+:root {
+    --primary-color: #2563eb;
+    --success-color: #16a34a;
+    --warning-color: #ca8a04;
+    --info-color: #0891b2;
+    --danger-color: #dc2626;
+    --gradient-bg: linear-gradient(135deg, #16a34a 0%, #2563eb 100%);
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.6;
+    color: #333;
+    background: linear-gradient(to bottom, #f8fafc 0%, #e2e8f0 100%);
+    min-height: 100vh;
+}
+
+/* Hero Section */
+.hero-section {
+    padding: 2rem 0;
+    position: relative;
+}
+
+.nature-icon {
+    animation: gentle-sway 3s ease-in-out infinite;
+}
+
+@keyframes gentle-sway {
+    0%, 100% { transform: rotate(-2deg); }
+    50% { transform: rotate(2deg); }
+}
+
+/* Cards */
+.card {
+    transition: all 0.3s ease;
+    border-radius: 15px;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15) !important;
+}
+
+/* Natural Principle Section */
+.natural-principle .card {
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    border-left: 5px solid var(--success-color);
+}
+
+.nature-visual i {
+    animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 0.7; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.05); }
+}
+
+/* Solar Model Section */
+.solar-model .card {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    border-left: 5px solid var(--warning-color);
+}
+
+/* Integration Law Section */
+.integration-law .card {
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    border-left: 5px solid var(--primary-color);
+}
+
+/* Unit Cards */
+.unit-card {
+    transition: all 0.3s ease;
+    border-radius: 15px;
+    overflow: hidden;
+}
+
+.unit-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.2) !important;
+}
+
+.unit-card .card-header {
+    padding: 1.5rem;
+    border-bottom: none;
+}
+
+.unit-card .card-header i {
+    animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+}
+
+.unit-card .card-body {
+    padding: 1.5rem;
+}
+
+.unit-card .list-unstyled li {
+    padding: 0.3rem 0;
+    transition: all 0.2s ease;
+}
+
+.unit-card .list-unstyled li:hover {
+    padding-left: 0.5rem;
+    background-color: rgba(0,0,0,0.05);
+    border-radius: 5px;
+}
+
+/* Problem Section */
+.individualism-problem .card {
+    background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+    border-left: 5px solid var(--danger-color);
+}
+
+/* Wisdom Integration */
+.wisdom-integration .card {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-left: 5px solid var(--info-color);
+}
+
+.wisdom-integration .col-md-4 {
+    padding: 1rem;
+    transition: all 0.3s ease;
+}
+
+.wisdom-integration .col-md-4:hover {
+    transform: translateY(-5px);
+}
+
+.wisdom-integration .col-md-4 i {
+    transition: all 0.3s ease;
+}
+
+.wisdom-integration .col-md-4:hover i {
+    transform: scale(1.2);
+}
+
+/* CTA Section */
+.cta-section .card {
+    background: var(--gradient-bg);
+    border: none;
+}
+
+.bg-gradient {
+    background: var(--gradient-bg) !important;
+}
+
+/* Blockquotes */
+.blockquote {
+    border-left: 4px solid var(--primary-color);
+    padding-left: 1rem;
+    margin: 1rem 0;
+    background: rgba(37, 99, 235, 0.05);
+    padding: 1rem;
+    border-radius: 0 8px 8px 0;
+}
+
+.blockquote p {
+    font-size: 1.1rem;
+    color: #374151;
+    margin-bottom: 0;
+}
+
+/* Alert Styling */
+.alert-info {
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    border: 1px solid var(--info-color);
+    border-radius: 10px;
+}
+
+/* Buttons */
+.btn {
+    border-radius: 25px;
+    padding: 0.75rem 2rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+/* Navbar */
+.navbar-brand {
+    font-size: 1.5rem;
+    transition: all 0.3s ease;
+}
+
+.navbar-brand:hover {
+    transform: scale(1.05);
+}
+
+/* Footer */
+footer {
+    background: linear-gradient(135deg, #1f2937 0%, #111827 100%) !important;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .display-4 {
+        font-size: 2rem;
+    }
+    
+    .hero-section {
+        padding: 1rem 0;
+    }
+    
+    .card-body {
+        padding: 2rem !important;
+    }
+    
+    .nature-icon i {
+        font-size: 3rem !important;
+    }
+    
+    .unit-card .card-header i {
+        font-size: 1.5rem !important;
+    }
+}
+
+/* Smooth Scrolling */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Loading Animation */
+.card {
+    animation: fadeInUp 0.6s ease-out;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Staggered Animation for Cards */
+.card:nth-child(1) { animation-delay: 0.1s; }
+.card:nth-child(2) { animation-delay: 0.2s; }
+.card:nth-child(3) { animation-delay: 0.3s; }
+.card:nth-child(4) { animation-delay: 0.4s; }
+.card:nth-child(5) { animation-delay: 0.5s; }
+
+/* Text Styling */
+.lead {
+    font-size: 1.2rem;
+    font-weight: 400;
+}
+
+.fw-bold {
+    font-weight: 700 !important;
+}
+
+/* Icon Styling */
+.fas {
+    color: inherit;
+}

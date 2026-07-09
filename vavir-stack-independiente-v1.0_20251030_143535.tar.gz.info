@@ -1,0 +1,37 @@
+# Información del Paquete VAVIR Stack Independiente
+
+## Detalles del Paquete
+- **Nombre**: vavir-stack-independiente-v1.0_20251030_143535.tar.gz
+- **Tamaño**: 60K
+- **Fecha**: Thu Oct 30 14:35:35 CET 2025
+- **Checksum MD5**: 466beaccd81aa3249a27291bfdda8fbd
+
+## Instalación Rápida
+```bash
+# 1. Extraer paquete
+tar -xzf vavir-stack-independiente-v1.0_20251030_143535.tar.gz
+cd vavir-stack-independiente-v1.0_20251030_143535
+
+# 2. Instalación automática
+./instalar.sh
+
+# 3. Verificar funcionamiento
+./check_system.sh --vavir-only
+```
+
+## Contenido
+- Services: Auth Service + VAVIR Service
+- Config: API Gateway Nginx
+- Docker: docker-compose.vavir.yml independiente
+- Scripts: Despliegue, backup y verificación automatizados
+- Docs: Arquitectura y manuales completos
+
+## Verificación de Integridad
+```bash
+# Verificar checksum del paquete
+echo "466beaccd81aa3249a27291bfdda8fbd  vavir-stack-independiente-v1.0_20251030_143535.tar.gz" | md5sum -c
+
+# Verificar archivos internos (después de extraer)
+cd vavir-stack-independiente-v1.0_20251030_143535
+md5sum -c checksums.md5
+```

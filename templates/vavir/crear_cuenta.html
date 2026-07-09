@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Crear Cuenta VAVIR{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <h1 class="mt-4 mb-4">Crear Nueva Cuenta VAVIR</h1>
+            
+            {% if error %}
+            <div class="alert alert-danger" role="alert">
+                <strong>Error:</strong> {{ error }}
+            </div>
+            {% endif %}
+
+            {% if success %}
+            <div class="alert alert-success" role="alert">
+                <strong>¡Éxito!</strong> La cuenta ha sido creada correctamente.
+                <br>
+                <strong>Número de Cuenta:</strong> <code>{{ new_account_number }}</code>
+                <br>
+                <a href="{% url 'vavir:gestionar_cuentas' %}" class="btn btn-sm btn-success mt-2">
+                    Ver Todas las Cuentas
+                </a>
+            </div>
+            {% endif %}
+
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0"><i class="fas fa-user-plus"></i> Información de la Nueva Cuenta</h3>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="user_id" class="form-label">ID de Usuario *</label>
+                            <input type="text" class="form-control" id="user_id" name="user_id" 
+                                   placeholder="ID del afiliado/participante" required>
+                            <small class="form-text text-muted">
+                                ID del usuario en el sistema principal (Participant/Afiliado)
+                            </small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="balance_inicial" class="form-label">Balance Inicial</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" id="balance_inicial" 
+                                       name="balance_inicial" step="0.01" min="0" value="0.00">
+                            </div>
+                            <small class="form-text text-muted">
+                                Balance inicial de la cuenta (opcional, default: 0.00)
+                            </small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="transaction_limit" class="form-label">Límite de Transacción</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" id="transaction_limit" 
+                                       name="transaction_limit" step="0.01" min="0" value="50000.00">
+                            </div>
+                            <small class="form-text text-muted">
+                                Monto máximo permitido por transacción (default: 50,000)
+                            </small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="cep_code" class="form-label">Código CEP Municipal</label>
+                            <input type="text" class="form-control" id="cep_code" name="cep_code" 
+                                   placeholder="12345" pattern="[0-9]{5}">
+                            <small class="form-text text-muted">
+                                Código de 5 dígitos del municipio (opcional, se verifica con Auth Service)
+                            </small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="account_type" class="form-label">Tipo de Cuenta</label>
+                            <select class="form-select" id="account_type" name="account_type">
+                                <option value="standard" selected>Estándar</option>
+                                <option value="premium">Premium</option>
+                                <option value="business">Empresarial</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="active" name="active" checked>
+                            <label class="form-check-label" for="active">
+                                Activar cuenta inmediatamente
+                            </label>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Notas / Observaciones</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="3" 
+                                      placeholder="Información adicional sobre la cuenta..."></textarea>
+                        </div>
+
+                        <hr>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save"></i> Crear Cuenta
+                            </button>
+                            <a href="{% url 'vavir:gestionar_cuentas' %}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancelar
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> Información Importante</h5>
+                </div>
+                <div class="card-body">
+                    <ul>
+                        <li>El número de cuenta se generará automáticamente en formato: <code>CEP-USERID-RANDOM</code></li>
+                        <li>Si proporciona un código CEP, el sistema verificará su validez con el municipio correspondiente</li>
+                        <li>El límite de transacción puede modificarse posteriormente desde la gestión de cuentas</li>
+                        <li>Las cuentas se crean inactivas por defecto si desmarca la casilla de activación</li>
+                        <li>Todas las operaciones quedan registradas en el log de auditoría del sistema</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

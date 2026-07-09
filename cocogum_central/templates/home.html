@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ project_name }} - Landing</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  {% load static %}
+  <link rel="preload" href="{% static 'images/fotos/familiacocogum.webp' %}" as="image" type="image/webp" fetchpriority="high" />
+  <link rel="stylesheet" href="{% static 'css/home.css' %}" />
+  <style>
+    .brand-mark {
+      color: #ff0000;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="max-width:1200px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:0.5rem;padding:1rem;text-align:center;">
+      <figure style="margin:0.6rem 0 0.75rem;width:min(100%,980px);background:#020617;border-radius:14px;overflow:hidden;">
+        <img id="home-hero-preview" src="{% static 'images/fotos/familiacocogum.webp' %}" alt="Portada COCOGUM" width="980" height="551" style="display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.55);background:#020617;object-fit:contain;" fetchpriority="high" decoding="async" />
+        <video id="home-hero-video" autoplay muted loop playsinline webkit-playsinline preload="auto" poster="{% static 'images/fotos/familiacocogum.webp' %}" style="display:none;width:100%;height:auto;border-radius:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.55);background:#020617;object-fit:contain;">
+          <source src="{% static 'videos/cocogum-portada.mp4' %}" type="video/mp4">
+          Tu navegador no soporta el video de portada.
+        </video>
+      </figure>
+      <picture>
+        <source srcset="{% static 'images/logos/logococogum.webp' %}" type="image/webp">
+        <img src="{% static 'images/logos/logococogum.webp' %}" alt="Logo COCOGUM" width="180" height="90" style="height:70px;width:auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45));" loading="lazy" decoding="async" />
+      </picture>
+      <h1 style="margin:0.1rem 0;font-size:clamp(1rem,2.2vw,1.35rem);font-style:italic;line-height:1.25;max-width:980px;"><span class="brand-mark">Compañía Coordinadora, Comercializadora y Generadora de Unidades Múltiples</span></h1>
+    </div>
+  </header>
+
+  <section style="background:linear-gradient(135deg,#1e293b 0%,#0f172a 70%);padding:1.5rem 1rem 2.25rem;">
+    <div style="max-width:1100px;margin:0 auto;display:grid;gap:1.75rem;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:center;">
+      <div>
+        <div style="margin:1.5rem 0;padding:1.5rem;background:rgba(56,189,248,0.1);border-left:4px solid var(--accent);border-radius:8px;">
+          <h2 style="margin:0 0 0.5rem;font-size:clamp(1.15rem,4vw,1.5rem);color:var(--accent);font-weight:600;line-height:1.25;">EL DESPERTAR DE LA RAZON</h2>
+          <p style="margin:0;font-size:clamp(0.95rem,2.8vw,1rem);color:var(--muted);line-height:1.65;font-style:italic;">Una alternativa fáctica para recuperar nuestro equilibrio, la equidad y el bienestar. Todo lo que consumimos proviene de los ecosistemas en la naturaleza que produce con la energía del Sol que sale sin falta todos los días para todos sin pedir nada a cambio y si las comunidades hacen parte de esos ecosistemas, entonces, ¿cuál es la razón que justifica tanta hambre, miseria, inequidad y discriminación que producen violencia en un mundo poblado por seres racionales?.</p>
+        </div>
+        <h2 style="margin-top:0;font-size:1.35rem;letter-spacing:.5px;"><span class="brand-mark">COCOGUM</span> es la solución, un Ecosistema Empresarial Integrado y Autónomo.</h2>
+        <p style="color:var(--muted);margin:.75rem 0 1.25rem;font-size:.95rem;line-height:1.6;">Proporcionamos los medios para que los individuos dejen de batallar en solitario y se integren a su familia como empresa "EFAM" tutelada por el ecosistema "<span class="brand-mark">COCOGUM</span>" para unir esfuerzos creando en la Comunidad una empresa para la manufactura y la integración logística "EMIL" que organiza su trabajo uniendo a todas las comunidades para establecer la promotora "EMPRODEM" que coordina el trabajo de todos, de esta manera, todos y todo en el Municipio, funciona como empresa.</p>
+      </div>
+      <div>
+        <h3 style="margin:0 0 1rem;font-size:clamp(1rem,3.4vw,1.2rem);line-height:1.35;color:var(--accent);font-weight:700;text-align:center;text-wrap:balance;">UN SIMPLE CAMBIO EN LA PERCEPCION DE LA REALIDAD PUEDE CAMBIAR EL MUNDO
+        </h3>
+        <figure style="margin:0;position:relative;">
+          <picture>
+            <source srcset="{% static 'images/fotos/familiacocogum.webp' %}" type="image/webp">
+            <img src="{% static 'images/fotos/familiacocogum.webp' %}" alt="Familia representando el objeto social comunitario" width="800" height="500" style="width:100%;border-radius:16px;box-shadow:0 10px 28px -6px rgba(0,0,0,.55);object-fit:cover;max-height:420px;" loading="lazy" decoding="async" />
+          </picture>
+          <figcaption style="font-size:.6rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-top:.5rem;text-align:center;">Explotar los ecosistemas como base de la empresa comunitaria, y reconocer como propiedad privada el valor agregado a esa producción por quien lo realiza.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding:1rem 1rem 0;background:linear-gradient(135deg,#1e293b 0%,#0f172a 70%);">
+    <div style="max-width:1100px;margin:0 auto;text-align:center;">
+      <h2 style="margin:0.25rem 0;font-size:1.8rem;"><span class="brand-mark">{{ project_name }}</span></h2>
+        <p style="color:var(--accent);font-size:1rem;margin:0.5rem auto 0;max-width:700px;line-height:1.4;font-weight:500;"><span class="brand-mark">COCOGUM</span> Central suministra el Centro de Verificación, Autenticación y Control de Acceso para la estructura operativa de la organización <span class="brand-mark">COCOGUM</span>, 
+          Integrando personas, recursos y ecosistemas para generar una prosperidad compartida, racional, lucrativa y sin fronteras.</p>
+    </div>
+  </section>
+
+  <section style="padding:0 1rem 1.75rem;background:linear-gradient(135deg,#1e293b 0%,#0f172a 70%);">
+    <div style="max-width:1100px;margin:0 auto;display:flex;justify-content:center;gap:0.75rem;flex-wrap:wrap;">
+      <a href="https://cocogum.com.co/umac/" class="btn btn-primary btn-lg fw-bold px-4 py-3 shadow explicacion-nav-btn">
+        Ir a los anuncios
+      </a>
+      <a href="https://cocogum.com.co" class="btn btn-secondary btn-lg fw-bold px-4 py-3 shadow explicacion-nav-btn">
+        COCOGUM Colombia
+      </a>
+      <a href="https://redcomunal.com" class="btn btn-secondary btn-lg fw-bold px-4 py-3 shadow explicacion-nav-btn">
+        Inicio General
+      </a>
+    </div>
+  </section>
+
+  <main>
+    <section>
+      <h2>Objetivos Clave</h2>
+      <div class="objectives-grid">
+        {% for o in objectives %}
+          <div style="background:var(--panel); padding:1.2rem; border:1px solid #334155; border-radius:12px; transition:all 0.3s ease; position:relative; overflow:hidden;">
+            <div class="tag">Objetivo</div>
+            <h3 style="margin:.5rem 0 .8rem; font-size:1.1rem; color:var(--accent);">{{ o.title }}</h3>
+            <p style="color:var(--muted); font-size:.85rem; line-height:1.5; margin:0 0 1rem;">{{ o.description }}</p>
+            <a class="btn" style="padding:.6rem 1rem; font-size:.8rem; width:100%; text-align:center;" href="{% url 'objective_detail' slug=o.slug %}" aria-label="{{ o.link_text }}: {{ o.title }}">{{ o.link_text }}</a>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+
+
+    <section>
+      <h2>¿Qué hacemos en <span class="brand-mark">COCOGUM</span> Central?</h2>
+      <h3 style="margin:.5rem 0 1.5rem; font-size:1rem; color:var(--muted); font-weight:500;">Características de la Plataforma</h3>
+      <div class="grid-portal">
+        {% for f in platform_features %}
+          <div style="background:var(--panel); padding:1.2rem; border:1px solid #334155; border-radius:12px; transition:all 0.3s ease; position:relative; overflow:hidden;">
+            <div class="tag">{{ f.title }}</div>
+            <h4 style="margin:.5rem 0 .8rem; font-size:1rem; color:var(--accent);">{{ f.description }}</h4>
+            <a class="btn" style="padding:.6rem 1rem; font-size:.8rem; width:100%; text-align:center;" href="{% url 'platform_feature_detail' slug=f.slug %}">Conocer más</a>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section>
+      <h2>Ejes Evolutivos Próximos</h2>
+      <ul class="clean">
+        <li><span class="tag">Roadmap</span>Portal Colombia (lectura pública, cache local, browsing jerárquico)</li>
+        <li><span class="tag">Registro</span>Microservicio de inscripción y elevación de estado participante</li>
+        <li><span class="tag">Identidad</span>Generación y certificación de COCOGUM ID</li>
+        <li><span class="tag">Medios</span>Optimización incremental y reorganización definitiva de imágenes</li>
+        <li><span class="tag">Multi-País</span>Activación progresiva de dominios y despliegues balanceados</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Noticias y Comunicados</h2>
+      <div class="grid-portal">
+        {% for n in news_communications %}
+          <div style="background:var(--panel); padding:1.2rem; border:1px solid #334155; border-radius:12px; transition:all 0.3s ease; position:relative; overflow:hidden;">
+            <div class="tag">Información</div>
+            <h4 style="margin:.5rem 0 .8rem; font-size:1rem; color:var(--accent);">{{ n.title }}</h4>
+            <p style="color:var(--muted); font-size:.85rem; line-height:1.5; margin:0 0 1rem;">{{ n.description }}</p>
+            <a class="btn" style="padding:.6rem 1rem; font-size:.8rem; width:100%; text-align:center;" href="{% url 'news_communication_detail' slug=n.slug %}">Acceder</a>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section>
+      <h2>Respaldos</h2>
+      <div class="grid-portal">
+        {% for s in support_systems %}
+          <div style="background:var(--panel); padding:1.2rem; border:1px solid #334155; border-radius:12px; transition:all 0.3s ease; position:relative; overflow:hidden;">
+            <div class="tag">Sistema</div>
+            <h4 style="margin:.5rem 0 .8rem; font-size:1rem; color:var(--accent);">{{ s.title }}</h4>
+            <p style="color:var(--muted); font-size:.85rem; line-height:1.5; margin:0 0 1rem;">{{ s.description }}</p>
+            <a class="btn" style="padding:.6rem 1rem; font-size:.8rem; width:100%; text-align:center;" href="{% url 'support_system_detail' slug=s.slug %}">Explorar</a>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <div class="meta">Render: {{ generated_at }} (hora servidor)</div>
+  </main>
+
+  <!-- Portales País - Movidos al final de la página -->
+  <section style="background:var(--panel);padding:1.5rem 1rem;border-top:1px solid #334155;">
+    <div style="max-width:1200px;margin:0 auto;">
+      <h2 style="text-align:center;margin:0 0 1.5rem;font-size:1.2rem;color:var(--accent);font-weight:600;">Portales por País</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.25rem;max-width:900px;margin:0 auto;">
+        {% for p in future_portals %}
+          <div class="portal-card" style="background:linear-gradient(135deg,#1e293b 0%,#0f172a 100%);padding:1.25rem;border:1px solid #334155;border-radius:12px;text-align:center;transition:all 0.3s ease;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);">
+            <div style="position:absolute;top:0.5rem;right:0.5rem;background:var(--accent);color:white;padding:0.25rem 0.6rem;border-radius:6px;font-size:0.65rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">{{ p.status }}</div>
+            <div style="margin:0.75rem 0 1rem;">
+              <img src="https://flagcdn.com/w80/{{ p.country_code|lower }}.png" 
+                   srcset="https://flagcdn.com/w160/{{ p.country_code|lower }}.png 2x" 
+                   width="80" 
+                   alt="Bandera {{ p.name }}" 
+                   class="portal-flag" 
+                   style="display:inline-block;transition:transform 0.3s ease;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3));border-radius:8px;" 
+                   loading="lazy" />
+            </div>
+            <h3 style="margin:0 0 1rem;font-size:1rem;color:var(--text);font-weight:600;letter-spacing:0.3px;">{{ p.name }}</h3>
+            {% if p.country_code == 'CO' %}
+              <a class="btn" style="padding:0.5rem 1rem;font-size:0.8rem;display:inline-block;width:100%;text-decoration:none;border-radius:6px;" href="{{ p.url }}" target="_blank" rel="noopener">Acceder →</a>
+            {% else %}
+              <a class="btn" style="padding:0.5rem 1rem;font-size:0.8rem;display:inline-block;width:100%;text-decoration:none;border-radius:6px;" href="/en-construccion/">Acceder →</a>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    © {{ generated_at|date:'Y' }} <span class="brand-mark">COCOGUM</span> Central · Construyendo infraestructura comunitaria.
+  </footer>
+
+  <script>
+    (function () {
+      var heroVideo = document.getElementById('home-hero-video');
+      var heroPreview = document.getElementById('home-hero-preview');
+      if (!heroVideo) return;
+
+      heroVideo.muted = true;
+
+      function tryPlay() {
+        var playPromise = heroVideo.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(function () {
+            heroVideo.controls = true;
+            heroVideo.style.display = 'block';
+            if (heroPreview) heroPreview.style.display = 'none';
+          });
+        }
+      }
+
+      heroVideo.addEventListener('loadeddata', function () {
+        heroVideo.style.display = 'block';
+        if (heroPreview) heroPreview.style.display = 'none';
+        tryPlay();
+      }, { once: true });
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', tryPlay, { once: true });
+      } else {
+        tryPlay();
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && heroVideo.paused) {
+          tryPlay();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+╔══════════════════════════════════════════════════════════════╗
+║  PAQUETE: VAVIR Control Completo v2.0                        ║
+║  Sitio de Control Independiente con Subdominio              ║
+╚══════════════════════════════════════════════════════════════╝
+
+📦 ARCHIVO: vavir-control-completo-v2.0_20251102_224031.tar.gz
+📊 TAMAÑO: 60K
+📅 FECHA: 2025-11-02 22:40:31
+🔐 SHA256: d6ae324b05ba6d308028604641616f0a97890f9be9a8a287b89faffff8af2d61
+
+✨ NOVEDADES VERSIÓN 2.0:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ Traefik independiente (puertos 9080/9443)
+✅ Subdominio configurado: vavir.cocogum.org
+✅ Certificados SSL automáticos (Let's Encrypt)
+✅ Completamente separado de COCOGUM Central
+✅ Scripts de despliegue automatizados
+✅ Documentación DNS actualizada
+✅ Incluye Prometheus para monitoreo
+✅ Redis para caché de verificaciones
+
+📂 CONTENIDO:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+• docker-compose.vavir.yml (stack completo)
+• .env.vavir.example (plantilla configuración)
+• services/ (auth-service, vavir, registro)
+• config/ (nginx, prometheus)
+• scripts/ (deploy, backup)
+• docs/ (documentación completa)
+• README.md (guía inicio rápido)
+
+🚀 INICIO RÁPIDO:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. Extraer: tar -xzf vavir-control-completo-v2.0_20251102_224031.tar.gz
+2. Entrar:  cd vavir-control-completo-v2.0_20251102_224031/
+3. Configurar DNS en Contabo (vavir → 167.86.87.60)
+4. Configurar .env
+5. Desplegar: ./scripts/vavir_deploy.sh
+
+🌐 URLs DESPUÉS DEL DESPLIEGUE:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+• Principal:  https://vavir.cocogum.org:9443
+• Auth:       https://vavir.cocogum.org:9443/auth
+• API:        https://vavir.cocogum.org:9443/api
+• Health:     https://vavir.cocogum.org:9443/health
+• Prometheus: http://<ip>:9090
+
+📖 DOCUMENTACIÓN:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Ver README.md dentro del paquete para instrucciones completas.
+

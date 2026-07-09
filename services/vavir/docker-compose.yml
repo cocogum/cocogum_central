@@ -1,0 +1,258 @@
+version: '3.9'
+
+# VAVIR - Sistema de Valores Virtuales Independiente
+# Este stack es completamente autónomo y puede funcionar sin COCOGUM Central
+
+volumes:
+  vavir_pg_data: {}
+  vavir_redis_data: {}
+  auth_pg_data: {}
+  gateway_logs: {}
+  letsencrypt_vavir: {}
+
+networks:
+  vavir_public:
+    external: true
+    name: web  # Compartida para exposición pública
+  vavir_internal:
+    driver: bridge
+    internal: true  # Red completamente privada
+  auth_network:
+    driver: bridge
+
+services:
+  # Base de datos principal VAVIR
+  vavir-db:
+    image: postgres:17.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vavir_db
+      POSTGRES_USER: vavir
+      POSTGRES_PASSWORD: ${VAVIR_DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - vavir_pg_data:/var/lib/postgresql/data
+      - ./backups:/backups  # Para backups automáticos
+    networks:
+      - vavir_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vavir -d vavir_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command: >
+      postgres
+      -c max_connections=200
+      -c shared_buffers=256MB
+      -c effective_cache_size=1GB
+      -c work_mem=4MB
+
+  # Redis para cache y sesiones VAVIR
+  vavir-redis:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    command: redis-server --requirepass ${VAVIR_REDIS_PASSWORD} --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - vavir_redis_data:/data
+    networks:
+      - vavir_internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Base de datos para servicio de autenticación
+  auth-db:
+    image: postgres:17.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD}
+    volumes:
+      - auth_pg_data:/var/lib/postgresql/data
+    networks:
+      - auth_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth_user -d auth_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Servicio de Autenticación Independiente
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=postgresql://auth_user:${AUTH_DB_PASSWORD}@auth-db:5432/auth_db
+      - JWT_SECRET=${AUTH_JWT_SECRET}
+      - REDIS_URL=redis://:${VAVIR_REDIS_PASSWORD}@vavir-redis:6379/0
+      - API_KEY_SALT=${AUTH_API_KEY_SALT}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    depends_on:
+      auth-db:
+        condition: service_healthy
+      vavir-redis:
+        condition: service_healthy
+    networks:
+      - auth_network
+      - vavir_internal
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Servicio VAVIR Principal
+  vavir-core:
+    build:
+      context: ./vavir-core
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=postgresql://vavir:${VAVIR_DB_PASSWORD}@vavir-db:5432/vavir_db
+      - REDIS_URL=redis://:${VAVIR_REDIS_PASSWORD}@vavir-redis:6379/1
+      - AUTH_SERVICE_URL=http://auth-service:8000
+      - JWT_SECRET=${VAVIR_JWT_SECRET}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - MAX_TRANSACTION_AMOUNT=${MAX_TRANSACTION_AMOUNT:-1000000}
+      - BACKUP_ENABLED=true
+      - BACKUP_SCHEDULE="0 */6 * * *"  # Cada 6 horas
+    depends_on:
+      vavir-db:
+        condition: service_healthy
+      vavir-redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+    networks:
+      - vavir_internal
+    volumes:
+      - ./backups:/app/backups
+    expose:
+      - "9001"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9001/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # API Gateway para exposición controlada
+  vavir-gateway:
+    build:
+      context: ./vavir-gateway
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      - VAVIR_CORE_URL=http://vavir-core:9001
+      - AUTH_SERVICE_URL=http://auth-service:8000
+      - RATE_LIMIT_REQUESTS=${RATE_LIMIT_REQUESTS:-1000}
+      - RATE_LIMIT_WINDOW=${RATE_LIMIT_WINDOW:-3600}
+      - CORS_ORIGINS=${CORS_ORIGINS:-*}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    depends_on:
+      vavir-core:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+    networks:
+      - vavir_internal
+      - vavir_public
+    volumes:
+      - gateway_logs:/app/logs
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.vavir-gateway.rule=Host(`vavir.cocogum.org`)"
+      - "traefik.http.routers.vavir-gateway.entrypoints=websecure"
+      - "traefik.http.routers.vavir-gateway.tls.certresolver=le"
+      - "traefik.http.services.vavir-gateway.loadbalancer.server.port=8080"
+      - "traefik.docker.network=web"
+      # Rate limiting middleware
+      - "traefik.http.middlewares.vavir-ratelimit.ratelimit.burst=100"
+      - "traefik.http.middlewares.vavir-ratelimit.ratelimit.average=50"
+      - "traefik.http.routers.vavir-gateway.middlewares=vavir-ratelimit"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Traefik independiente para VAVIR (opcional si no existe uno global)
+  vavir-traefik:
+    image: traefik:v3.1
+    restart: unless-stopped
+    command:
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      - "--log.level=INFO"
+      - "--certificatesresolvers.le.acme.httpchallenge=true"
+      - "--certificatesresolvers.le.acme.httpchallenge.entrypoint=web"
+      - "--certificatesresolvers.le.acme.email=${VAVIR_ACME_EMAIL}"
+      - "--certificatesresolvers.le.acme.storage=/letsencrypt/acme.json"
+      - "--api.dashboard=false"  # Sin dashboard por seguridad
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt_vavir:/letsencrypt
+    networks:
+      - vavir_public
+    profiles:
+      - standalone  # Solo si no hay Traefik global
+
+  # Servicio de Backup Automático
+  vavir-backup:
+    image: postgres:17.5-alpine
+    restart: "no"
+    environment:
+      - PGPASSWORD=${VAVIR_DB_PASSWORD}
+    volumes:
+      - vavir_pg_data:/var/lib/postgresql/data:ro
+      - ./backups:/backups
+    networks:
+      - vavir_internal
+    command: >
+      sh -c "
+      while true; do
+        echo 'Iniciando backup de VAVIR DB...'
+        pg_dump -h vavir-db -U vavir -d vavir_db -f /backups/vavir_backup_$$(date +%Y%m%d_%H%M%S).sql
+        echo 'Backup completado'
+        # Limpiar backups antiguos (más de 7 días)
+        find /backups -name 'vavir_backup_*.sql' -mtime +7 -delete
+        sleep 21600  # 6 horas
+      done
+      "
+    profiles:
+      - backup
+
+  # Monitor de salud independiente
+  vavir-monitor:
+    build:
+      context: ./vavir-monitor
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      - VAVIR_CORE_URL=http://vavir-core:9001
+      - AUTH_SERVICE_URL=http://auth-service:8000
+      - GATEWAY_URL=http://vavir-gateway:8080
+      - SLACK_WEBHOOK=${SLACK_WEBHOOK_URL}
+      - EMAIL_SMTP=${SMTP_SERVER}
+      - ALERT_EMAIL=${ALERT_EMAIL}
+    depends_on:
+      - vavir-core
+      - auth-service
+      - vavir-gateway
+    networks:
+      - vavir_internal
+    volumes:
+      - ./monitoring:/app/monitoring
+    profiles:
+      - monitoring

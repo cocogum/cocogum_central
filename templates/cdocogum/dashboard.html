@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            color: #ffffff;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 30px;
+            border-bottom: 2px solid #ff6b6b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+        
+        .header h1 {
+            color: #ff6b6b;
+            font-size: 1.8em;
+            text-shadow: 0 0 10px rgba(255, 107, 107, 0.5);
+        }
+        
+        .header .user-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .header .timestamp {
+            color: #888;
+            font-size: 0.9em;
+        }
+        
+        .logout-btn {
+            background: #dc3545;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.9em;
+            transition: background 0.3s;
+        }
+        
+        .logout-btn:hover {
+            background: #c82333;
+        }
+        
+        .container {
+            padding: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .card h3 {
+            color: #ff6b6b;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .status-healthy { background: #28a745; }
+        .status-degraded { background: #ffc107; }
+        .status-error { background: #dc3545; }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+        
+        .stat-label {
+            color: #ccc;
+            font-size: 0.95em;
+        }
+        
+        .stat-value {
+            color: #fff;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+        
+        .stat-value.success { color: #28a745; }
+        .stat-value.warning { color: #ffc107; }
+        .stat-value.error { color: #dc3545; }
+        
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+        
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .btn-warning:hover {
+            background: #e0a800;
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #1e7e34;
+            transform: translateY(-2px);
+        }
+        
+        .emergency-section {
+            background: rgba(220, 53, 69, 0.1);
+            border: 2px solid rgba(220, 53, 69, 0.3);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+        }
+        
+        .emergency-section h3 {
+            color: #dc3545;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .quick-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .quick-stat {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .quick-stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #ff6b6b;
+            margin-bottom: 5px;
+        }
+        
+        .quick-stat-label {
+            color: #ccc;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .error-message {
+            background: rgba(220, 53, 69, 0.2);
+            color: #ffcccc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(220, 53, 69, 0.3);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #888;
+        }
+        
+        .loading::after {
+            content: '...';
+            animation: dots 2s infinite;
+        }
+        
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60% { content: '...'; }
+            80%, 100% { content: ''; }
+        }
+        
+        .navigation-tabs {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .nav-tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            color: #ccc;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+        
+        .nav-tab:hover,
+        .nav-tab.active {
+            color: #ff6b6b;
+            border-bottom-color: #ff6b6b;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .action-buttons {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🛡️ CDOCOGUM - Panel de Control VAVIR</h1>
+        <div class="user-info">
+            <span class="timestamp">{{ timestamp|date:"d/m/Y H:i:s" }}</span>
+            <a href="{% url 'cdocogum:logout' %}" class="logout-btn">🚪 Cerrar Sesión</a>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="navigation-tabs">
+            <a href="{% url 'cdocogum:dashboard' %}" class="nav-tab active">📊 Dashboard</a>
+            <a href="{% url 'cdocogum:transaction_monitor' %}" class="nav-tab">💰 Transacciones</a>
+            <a href="{% url 'cdocogum:security_monitor' %}" class="nav-tab">🔒 Seguridad</a>
+        </div>
+        
+        {% if error %}
+        <div class="error-message">
+            <strong>❌ Error:</strong> {{ error }}
+        </div>
+        {% endif %}
+        
+        <!-- Estadísticas rápidas -->
+        <div class="quick-stats">
+            <div class="quick-stat">
+                <div class="quick-stat-number" id="system-status">🔄</div>
+                <div class="quick-stat-label">Estado del Sistema</div>
+            </div>
+            <div class="quick-stat">
+                <div class="quick-stat-number" id="active-services">-</div>
+                <div class="quick-stat-label">Servicios Activos</div>
+            </div>
+            <div class="quick-stat">
+                <div class="quick-stat-number" id="recent-transactions">-</div>
+                <div class="quick-stat-label">Transacciones (24h)</div>
+            </div>
+            <div class="quick-stat">
+                <div class="quick-stat-number" id="failed-transactions">-</div>
+                <div class="quick-stat-label">Transacciones Fallidas</div>
+            </div>
+        </div>
+        
+        <!-- Panel principal -->
+        <div class="dashboard-grid">
+            <!-- Estado de servicios -->
+            <div class="card">
+                <h3>
+                    <span class="status-indicator" id="services-indicator"></span>
+                    🔧 Estado de Servicios VAVIR
+                </h3>
+                <div id="services-status" class="loading">Cargando estado de servicios</div>
+            </div>
+            
+            <!-- Estadísticas de Auth Service -->
+            <div class="card">
+                <h3>🔐 Auth Service</h3>
+                <div id="auth-stats" class="loading">Cargando estadísticas de autenticación</div>
+            </div>
+            
+            <!-- Estadísticas de VAVIR Service -->
+            <div class="card">
+                <h3>💰 VAVIR Service</h3>
+                <div id="vavir-stats" class="loading">Cargando estadísticas de transacciones</div>
+            </div>
+            
+            <!-- Monitoreo en tiempo real -->
+            <div class="card">
+                <h3>📈 Monitoreo en Tiempo Real</h3>
+                <div class="stat-item">
+                    <span class="stat-label">Última actualización:</span>
+                    <span class="stat-value" id="last-update">{{ timestamp|date:"H:i:s" }}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Uptime del sistema:</span>
+                    <span class="stat-value success" id="system-uptime">Calculando...</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Conectividad COCOGUM Central:</span>
+                    <span class="stat-value" id="central-connectivity">Verificando...</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Acciones rápidas -->
+        <div class="card">
+            <h3>⚡ Acciones Rápidas</h3>
+            <div class="action-buttons">
+                <button class="btn btn-primary" onclick="refreshSystemStatus()">
+                    🔄 Actualizar Estado
+                </button>
+                <button class="btn btn-success" onclick="executeAction('force_vavir_health_check')">
+                    🩺 Health Check Completo
+                </button>
+                <button class="btn btn-warning" onclick="executeAction('backup_vavir_emergency')">
+                    💾 Backup de Emergencia
+                </button>
+                <a href="{% url 'cdocogum:transaction_monitor' %}" class="btn btn-primary">
+                    📊 Monitor de Transacciones
+                </a>
+            </div>
+        </div>
+        
+        <!-- Sección de emergencia -->
+        <div class="emergency-section">
+            <h3>🚨 Controles de Emergencia</h3>
+            <p style="color: #ffcccc; margin-bottom: 20px;">
+                <strong>⚠️ ADVERTENCIA:</strong> Estas acciones pueden afectar el funcionamiento del sistema VAVIR.
+                Usar solo en casos de emergencia real.
+            </p>
+            <div class="action-buttons">
+                <button class="btn btn-danger" onclick="confirmAction('restart_auth_service', '¿Reiniciar Auth Service?')">
+                    🔄 Reiniciar Auth Service
+                </button>
+                <button class="btn btn-danger" onclick="confirmAction('restart_vavir_service', '¿Reiniciar VAVIR Service?')">
+                    🔄 Reiniciar VAVIR Service
+                </button>
+                <button class="btn btn-danger" onclick="confirmAction('restart_gateway', '¿Reiniciar API Gateway?')">
+                    🔄 Reiniciar Gateway
+                </button>
+                <button class="btn btn-danger" onclick="confirmAction('restart_all_vavir', '¿Reiniciar TODO el stack VAVIR? Esta acción puede tomar varios minutos.')">
+                    ⚠️ Reiniciar Stack Completo
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Variables globales
+        let refreshInterval;
+        
+        // Inicializar dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshSystemStatus();
+            startAutoRefresh();
+        });
+        
+        // Auto-refresh cada 30 segundos
+        function startAutoRefresh() {
+            refreshInterval = setInterval(refreshSystemStatus, 30000);
+        }
+        
+        // Refrescar estado del sistema
+        async function refreshSystemStatus() {
+            try {
+                const response = await fetch('/cdocogum/api/system-status/');
+                const data = await response.json();
+                
+                updateSystemStatus(data);
+                document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
+                
+            } catch (error) {
+                console.error('Error refreshing system status:', error);
+                showError('Error conectando con el sistema VAVIR');
+            }
+        }
+        
+        // Actualizar interfaz con datos del sistema
+        function updateSystemStatus(data) {
+            // Indicador general del sistema
+            const overallStatus = data.overall_status;
+            const statusIndicator = document.getElementById('services-indicator');
+            const systemStatusElement = document.getElementById('system-status');
+            
+            statusIndicator.className = `status-indicator status-${overallStatus}`;
+            
+            if (overallStatus === 'healthy') {
+                systemStatusElement.textContent = '✅';
+                systemStatusElement.className = 'quick-stat-number success';
+            } else if (overallStatus === 'degraded') {
+                systemStatusElement.textContent = '⚠️';
+                systemStatusElement.className = 'quick-stat-number warning';
+            } else {
+                systemStatusElement.textContent = '❌';
+                systemStatusElement.className = 'quick-stat-number error';
+            }
+            
+            // Estado de servicios individuales
+            const servicesHtml = Object.entries(data.services).map(([service, status]) => {
+                const statusClass = status.status === 'healthy' ? 'success' : 
+                                  status.status === 'degraded' ? 'warning' : 'error';
+                const statusIcon = status.status === 'healthy' ? '✅' : 
+                                 status.status === 'degraded' ? '⚠️' : '❌';
+                
+                return `
+                    <div class="stat-item">
+                        <span class="stat-label">${getServiceName(service)}:</span>
+                        <span class="stat-value ${statusClass}">${statusIcon} ${status.status}</span>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('services-status').innerHTML = servicesHtml;
+            
+            // Contar servicios activos
+            const activeServices = Object.values(data.services).filter(s => s.status === 'healthy').length;
+            document.getElementById('active-services').textContent = `${activeServices}/4`;
+        }
+        
+        // Nombres amigables para servicios
+        function getServiceName(service) {
+            const names = {
+                'auth_service': 'Auth Service',
+                'vavir_service': 'VAVIR Service',
+                'api_gateway': 'API Gateway',
+                'cocogum_central': 'COCOGUM Central'
+            };
+            return names[service] || service;
+        }
+        
+        // Ejecutar acción sin confirmación
+        async function executeAction(action) {
+            try {
+                showLoading(true);
+                
+                const response = await fetch('/cdocogum/api/emergency-action/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({ action: action })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showSuccess(`Acción "${action}" ejecutada correctamente`);
+                    setTimeout(refreshSystemStatus, 2000);
+                } else {
+                    showError(`Error ejecutando "${action}": ${result.error || 'Error desconocido'}`);
+                }
+                
+            } catch (error) {
+                showError(`Error ejecutando acción: ${error.message}`);
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Confirmar acción crítica
+        function confirmAction(action, message) {
+            if (confirm(`⚠️ ACCIÓN CRÍTICA\n\n${message}\n\nEsta acción se registrará en los logs de auditoría.\n\n¿Está seguro de continuar?`)) {
+                executeAction(action);
+            }
+        }
+        
+        // Mostrar estado de carga
+        function showLoading(show) {
+            // Implementar indicador de carga si es necesario
+        }
+        
+        // Mostrar mensaje de éxito
+        function showSuccess(message) {
+            // Crear notificación temporal
+            const notification = createNotification(message, 'success');
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 5000);
+        }
+        
+        // Mostrar mensaje de error
+        function showError(message) {
+            const notification = createNotification(message, 'error');
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 8000);
+        }
+        
+        // Crear notificación
+        function createNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px 20px;
+                border-radius: 8px;
+                color: white;
+                font-weight: 600;
+                z-index: 1000;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+                backdrop-filter: blur(10px);
+                ${type === 'success' ? 'background: rgba(40, 167, 69, 0.9);' : 'background: rgba(220, 53, 69, 0.9);'}
+            `;
+            notification.textContent = message;
+            return notification;
+        }
+        
+        // Obtener cookie CSRF
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // Limpiar intervals al salir
+        window.addEventListener('beforeunload', function() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+            }
+        });
+    </script>
+</body>
+</html>
